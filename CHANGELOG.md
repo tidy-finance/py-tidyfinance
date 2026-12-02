@@ -163,3 +163,8 @@
 ## v1.0.1 (2026-11-16)
 
 - **Fixed (Open Source Asset Pricing):** `download_data("Open Source Asset Pricing")` no longer fails with "division with 'String' datatypes is not allowed". The CSV file writes missing returns as `NA`, and most predictors start decades after the first row, so polars read 210 of the 212 return columns as strings. Missing values are now read as nulls and the column types are inferred from all rows. This fixes [#93](https://github.com/tidy-finance/py-tidyfinance/issues/93).
+
+## v1.0.2 (2026-12-02)
+
+- **Fixed (only one date):** downloads that need a closed date range (`"Stock Prices"`, `download_data_pseudo_crsp()`, `download_data_pseudo_compustat()`, and `download_data("Pseudo Data", ...)`) now raise `ValueError: Give both start_date and end_date, such as start_date="2024-01-01" and end_date="2024-12-31", or neither to get the default range.` when only one of `start_date` and `end_date` is given. Before, they failed with an internal `TypeError` or `AttributeError`. Downloads without a default range still accept a single date. This fixes [#92](https://github.com/tidy-finance/py-tidyfinance/issues/92).
+- **Dependencies (lock file):** `uv.lock` updates `anyio` (4.14.2), `soupsieve`, and `tornado` (6.6.1) to resolve the open Dependabot security alerts. All three are transitive dependencies of the test and documentation environments; installing the package resolves its dependencies independently of the lock file.

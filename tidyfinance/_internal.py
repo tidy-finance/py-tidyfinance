@@ -196,12 +196,20 @@ def _validate_dates(
         The end date in "YYYY-MM-DD" format.
     use_default_range : bool, optional
         Whether to use a default date range if no dates are provided.
+        Datasets that use it need a closed date range, so exactly one
+        of 'start_date' and 'end_date' raises an error.
 
     Returns
     -------
     tuple
         A tuple containing the validated start and end dates as
         'datetime.date' objects (or 'None').
+
+    Raises
+    ------
+    ValueError
+        If 'start_date' is after 'end_date', or if 'use_default_range'
+        is True and only one of the two dates is given.
     """
     if start_date is None and end_date is None:
         if use_default_range:
@@ -224,7 +232,14 @@ def _validate_dates(
     start_date = _parse_date(start_date, is_end=False) if start_date else None
     end_date = _parse_date(end_date, is_end=True) if end_date else None
 
-    # If only one date is provided, fill the other sensibly
+    if use_default_range and (start_date is None or end_date is None):
+        raise ValueError(
+            "Give both start_date and end_date, such as "
+            'start_date="2024-01-01" and end_date="2024-12-31", or '
+            "neither to get the default range."
+        )
+
+    # If only one date is provided, leave the other end open
     if start_date is None:
         # If only end_date is given, leave start open
         return None, end_date
