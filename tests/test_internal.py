@@ -193,6 +193,49 @@ def test_validate_dates_start_after_end_raises():
         _validate_dates("2022-12-31", "2022-01-01")
 
 
+@pytest.mark.parametrize(
+    "start_date, end_date",
+    [("2024-01-01", None), (None, "2024-01-31")],
+)
+def test_validate_dates_one_date_with_default_range_raises(
+    start_date, end_date
+):
+    """Test one date raises when a closed range is needed (#92)."""
+    with pytest.raises(ValueError, match="Give both start_date and end_date"):
+        _validate_dates(start_date, end_date, use_default_range=True)
+
+
+def test_validate_dates_one_date_without_default_range_stays_open():
+    """Test one date leaves the other end open without a default range."""
+    assert _validate_dates("2024-01-01", None) == (dt.date(2024, 1, 1), None)
+    assert _validate_dates(None, "2024-01-31") == (None, dt.date(2024, 1, 31))
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: __import__("tidyfinance").download_data(
+            domain="Stock Prices", symbols=["AAPL"], start_date="2024-01-01"
+        ),
+        lambda: __import__("tidyfinance").download_data(
+            domain="Stock Prices", symbols=["AAPL"], end_date="2024-01-31"
+        ),
+        lambda: __import__("tidyfinance").download_data_pseudo_crsp(
+            "crsp_monthly", start_date="2020-01-01"
+        ),
+        lambda: __import__("tidyfinance").download_data_pseudo_compustat(
+            "compustat_annual", end_date="2020-12-31"
+        ),
+    ],
+)
+def test_one_date_raises_informative_error_in_downloads(call):
+    """Test the calls from #92 raise a ValueError, not a TypeError."""
+    with patch("tidyfinance.download_open_source.requests.get") as get:
+        with pytest.raises(ValueError, match="Give both start_date"):
+            call()
+    get.assert_not_called()
+
+
 # %% option validators
 
 
