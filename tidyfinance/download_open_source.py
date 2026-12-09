@@ -961,6 +961,21 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
             )
         text = response.text
 
+    # iShares answers a moved or retired holdings link with a web page,
+    # not an error, which would otherwise be parsed as a table.
+    if re.match(r"\s*<(!doctype html|html)", text, flags=re.IGNORECASE):
+        if path is None:
+            raise ValueError(
+                f"Got a web page instead of the holdings CSV for index "
+                f"{index} from {url}. iShares changed its website in "
+                "December 2026 and no longer serves this file at that "
+                "address. Download the holdings CSV from the fund's web "
+                "page in your browser and pass it via 'path', e.g. "
+                "download_data(domain='Index Constituents', "
+                "path='holdings.csv')."
+            )
+        raise ValueError(f"{path} is a web page, not a holdings CSV.")
+
     # Find the header row instead of skipping a fixed number of rows.
     lines = text.splitlines()
     start = next(
@@ -1052,6 +1067,15 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
         "Korea Exchange": ".KS",
         "Shanghai Stock Exchange": ".SS",
         "Shenzhen Stock Exchange": ".SZ",
+        # As iShares' US holdings files spell them.
+        "Deutsche Boerse Xetra": ".DE",
+        "Hong Kong Exchanges And Clearing Ltd": ".HK",
+        "Nyse Euronext - Euronext Brussels": ".BR",
+        "Nyse Euronext - Euronext Lisbon": ".LS",
+        "XBSP": ".SA",
+        "Bolsa Mexicana De Valores": ".MX",
+        "Oslo Bors Asa": ".OL",
+        "Korea Exchange (Stock Market)": ".KS",
     }
     df = df.with_columns(
         (
@@ -1089,6 +1113,15 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
         "Korea Exchange": "KRW",
         "Shanghai Stock Exchange": "CNY",
         "Shenzhen Stock Exchange": "CNY",
+        # As iShares' US holdings files spell them.
+        "Deutsche Boerse Xetra": "EUR",
+        "Hong Kong Exchanges And Clearing Ltd": "HKD",
+        "Nyse Euronext - Euronext Brussels": "EUR",
+        "Nyse Euronext - Euronext Lisbon": "EUR",
+        "XBSP": "BRL",
+        "Bolsa Mexicana De Valores": "MXN",
+        "Oslo Bors Asa": "NOK",
+        "Korea Exchange (Stock Market)": "KRW",
     }
     df = df.with_columns(
         pl.col("exchange")
