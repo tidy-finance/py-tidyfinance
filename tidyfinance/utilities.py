@@ -234,28 +234,28 @@ def list_supported_indexes() -> pl.DataFrame:
         ),
         (
             "Russell 1000",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/239707/ishares-russell-1000-etf/1495092304805.ajax?fileType=csv&fileName=IWB_holdings&dataType=fund",
+            "https://www.ishares.com/us/products/239707/ishares-russell-1000-etf/latest-holdings.csv",
             9,
         ),
         (
             "Russell 2000",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/239710/ishares-russell-2000-etf/1495092304805.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund",
+            "https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/latest-holdings.csv",
             9,
         ),
         (
             "Russell 3000",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/239714/ishares-russell-3000-etf/1495092304805.ajax?fileType=csv&fileName=IWV_holdings&dataType=fund",
+            "https://www.ishares.com/us/products/239714/ishares-russell-3000-etf/latest-holdings.csv",
             9,
         ),
         (
             "S&P 100",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/239723/ishares-sp-100-etf/1495092304805.ajax?fileType=csv&fileName=OEF_holdings&dataType=fund",
+            "https://www.ishares.com/us/products/239723/ishares-sp-100-etf/latest-holdings.csv",
             9,
         ),
         (
             "S&P 500",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/253743/ishares-sp-500-b-ucits-etf-acc-fund/1495092304805.ajax?fileType=csv&fileName=SXR8_holdings&dataType=fund",
-            2,
+            "https://www.ishares.com/us/products/239726/ishares-core-sp-500-etf/latest-holdings.csv",
+            9,
         ),
         (
             "Nasdaq 100",
@@ -269,8 +269,8 @@ def list_supported_indexes() -> pl.DataFrame:
         ),
         (
             "MSCI World",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251882/ishares-msci-world-ucits-etf-acc-fund/1495092304805.ajax?fileType=csv&fileName=EUNL_holdings&dataType=fund",
-            2,
+            "https://www.ishares.com/us/products/239696/ishares-msci-world-etf/latest-holdings.csv",
+            9,
         ),
         (
             "Nikkei 225",
@@ -299,8 +299,8 @@ def list_supported_indexes() -> pl.DataFrame:
         ),
         (
             "MSCI Emerging Markets",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251857/ishares-msci-emerging-markets-ucits-etf-inc-fund/1495092304805.ajax?fileType=csv&fileName=IQQE_holdings&dataType=fund",
-            2,
+            "https://www.ishares.com/us/products/239637/ishares-msci-emerging-markets-etf/latest-holdings.csv",
+            9,
         ),
         (
             "MSCI Europe",
@@ -309,12 +309,12 @@ def list_supported_indexes() -> pl.DataFrame:
         ),
         (
             "MSCI ACWI",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/239600/ishares-msci-acwi-etf/1495092304805.ajax?fileType=csv&fileName=ACWI_holdings&dataType=fund",
+            "https://www.ishares.com/us/products/239600/ishares-msci-acwi-etf/latest-holdings.csv",
             9,
         ),
         (
             "S&P SmallCap 600",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/239774/ishares-sp-smallcap-600-etf/1495092304805.ajax?fileType=csv&fileName=IJR_holdings&dataType=fund",
+            "https://www.ishares.com/us/products/239774/ishares-core-sp-smallcap-etf/latest-holdings.csv",
             9,
         ),
     ]
