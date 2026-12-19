@@ -914,8 +914,8 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
     --------
     ```python
     from tidyfinance import download_data
-    download_data('Index Constituents', index='DAX')
-    download_data('Index Constituents', path='DAXEX_holdings.csv')
+    download_data('Index Constituents', index='S&P 500')
+    download_data('Index Constituents', path='IVV_holdings.csv')
     ```
     """
     symbol_blacklist = {"", "-", "USD", "GXU4", "EUR", "MARGIN_EUR", "MLIFT"}
@@ -1003,6 +1003,10 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
             pl.col("Börse").alias("exchange"),
         )
     elif "Asset Class" in df.columns:
+        # iShares' US files also list swaps and warrants with asset class
+        # "Equity"; only their type tells them apart from the stocks.
+        if "Type" in df.columns:
+            df = df.filter(pl.col("Type") == "EQUITY")
         df = df.filter(pl.col("Asset Class") == "Equity").select(
             pl.col("Ticker").alias("symbol"),
             pl.col("Name").alias("name"),

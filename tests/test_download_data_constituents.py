@@ -424,6 +424,26 @@ def test_web_page_in_path_fails_clearly(tmp_path):
         download_data_constituents(path=file)
 
 
+def test_swaps_and_warrants_in_us_files_are_dropped(tmp_path):
+    """Swaps and warrants in iShares' US holdings files are dropped."""
+    csv = "\n".join(
+        [
+            "Ticker,Name,Type,Sector,Asset Class,Market Value,Location,"
+            "Exchange",
+            "ABC,ALPHA INC,EQUITY,Sector,Equity,1,United States,NYSE",
+            "ABC,ALPHA INC,SWAP,Sector,Equity,0,United States,NYSE",
+            "XYZ,OMEGA WARRANT,WARRANT,Sector,Equity,0,United States,"
+            "NASDAQ",
+        ]
+    )
+    file = tmp_path / "holdings.csv"
+    file.write_text(csv, encoding="utf-8")
+
+    out = download_data_constituents(path=file)
+
+    assert out["symbol"].to_list() == ["ABC"]
+
+
 def test_us_file_exchange_names_get_suffixes_and_currencies(tmp_path):
     """Exchange names of iShares' US holdings files are mapped."""
     exchanges = [

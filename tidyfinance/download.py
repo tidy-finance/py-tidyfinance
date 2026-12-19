@@ -121,7 +121,7 @@ def download_data(
     download_data(
         'Goyal-Welch', 'monthly', '2000-01-01', '2020-12-31'
     )
-    download_data('Index Constituents', index='DAX')
+    download_data('Index Constituents', index='S&P 500')
     download_data('FRED', series=['GDP', 'CPIAUCNS'])
     download_data('Stock Prices', symbols=['AAPL', 'MSFT'])
     download_data(
