@@ -13,6 +13,7 @@ sys.path.insert(
 )
 
 from tidyfinance.portfolios import (  # noqa: E402
+    _next_double_up,
     assign_portfolio,
     breakpoint_options,
     compute_breakpoints,
@@ -103,8 +104,7 @@ def test_first_breakpoint_equals_min_last_approximately_equals_max():
     data = pl.DataFrame({"id": range(1000), "value": np.arange(1, 1001)})
     bp = compute_breakpoints(data, "value", breakpoint_options(n_portfolios=5))
     assert bp[0] == data.get_column("value").min()
-    # Last breakpoint = max + tiny epsilon (1e-20)
-    assert abs(bp[5] - (data.get_column("value").max() + 1e-20)) < 1e-15
+    assert bp[5] == data.get_column("value").max()
 
 
 def test_n_portfolios_2_gives_3_breakpoints():
@@ -273,7 +273,7 @@ def test_null_data_options_uses_defaults_without_error():
     compute_breakpoints(data, "value", breakpoint_options(n_portfolios=5))
 
 
-# %% interior epsilon
+# %% values on breakpoints
 
 
 def test_a_value_on_an_interior_breakpoint_joins_the_portfolio_above():
@@ -287,6 +287,53 @@ def test_a_value_on_an_interior_breakpoint_joins_the_portfolio_above():
 
     portfolios = assign_portfolio(data, "value", options)
     assert portfolios.to_list() == [1, 1, 2, 2, 2]
+
+
+def test_breakpoints_are_not_shifted_by_rounding_in_the_probabilities():
+    """Breakpoints for 1, ..., 11 in 10 portfolios are the values themselves.
+
+    Probabilities from np.linspace(0, 1, 11) contain 0.6000000000000001,
+    which put the breakpoint just above 7 and the value 7 into portfolio 6.
+    """
+    data = pl.DataFrame({"value": np.arange(1.0, 12.0)})
+    options = breakpoint_options(n_portfolios=10)
+
+    breakpoints = compute_breakpoints(data, "value", options)
+    np.testing.assert_array_equal(breakpoints, np.arange(1.0, 12.0))
+
+    with _warnings.catch_warnings():
+        _warnings.simplefilter("error")
+        portfolios = assign_portfolio(data, "value", options)
+    assert portfolios.to_list() == list(range(1, 11)) + [10]
+
+
+def test_a_value_of_zero_on_a_breakpoint_joins_the_portfolio_above():
+    """A value of exactly zero on a breakpoint joins the portfolio above."""
+    data = pl.DataFrame({"value": np.arange(-5.0, 6.0)})
+    options = breakpoint_options(n_portfolios=10)
+
+    portfolios = assign_portfolio(data, "value", options)
+    assert portfolios.to_list() == list(range(1, 11)) + [10]
+
+
+@pytest.mark.parametrize("n_portfolios", [5, 10])
+@pytest.mark.parametrize("n", [1001, 1006, 1011, 4991])
+def test_ties_go_up_for_common_numbers_of_portfolios(n_portfolios, n):
+    """Values on interior breakpoints join the portfolio above.
+
+    For 1, ..., n, the j-th interior breakpoint lies on the value
+    1 + (n - 1) * j / n_portfolios whenever that is an integer. That
+    value must join portfolio j + 1.
+    """
+    data = pl.DataFrame({"value": np.arange(1.0, n + 1.0)})
+    options = breakpoint_options(n_portfolios=n_portfolios)
+    portfolios = assign_portfolio(data, "value", options).to_numpy()
+
+    j = np.arange(1, n_portfolios)
+    position = 1 + (n - 1) * j / n_portfolios
+    on_breakpoint = position == np.round(position)
+    index = position[on_breakpoint].astype(int) - 1
+    np.testing.assert_array_equal(portfolios[index], j[on_breakpoint] + 1)
 
 
 # %% smooth_bunching
@@ -418,6 +465,44 @@ def test_upper_edge_bunching_with_percentiles_emits_warning():
         )
 
 
+@pytest.mark.parametrize("scale", [1.0, 100.0, 1e6])
+def test_smooth_bunching_keeps_only_clustered_values_in_upper_edge(scale):
+    """Only the clustered values end up in the upper edge portfolio.
+
+    A fixed step of 1e-15 was lost in rounding above about 8, so the
+    largest value outside the cluster joined the upper edge portfolio.
+    """
+    options = breakpoint_options(n_portfolios=5, smooth_bunching=True)
+
+    both_edges = scale * np.concatenate(
+        [np.zeros(200), np.linspace(0.01, 0.99, 100), np.ones(200)]
+    )
+    with _warnings.catch_warnings():
+        _warnings.simplefilter("ignore")
+        portfolios = assign_portfolio(
+            pl.DataFrame({"value": both_edges}), "value", options
+        ).to_numpy()
+    assert (both_edges[portfolios == 5] == scale).all()
+    assert (portfolios[both_edges == scale] == 5).all()
+
+    upper_edge = scale * np.concatenate(
+        [np.linspace(0, 0.99, 300), np.ones(200)]
+    )
+    with _warnings.catch_warnings():
+        _warnings.simplefilter("ignore")
+        portfolios = assign_portfolio(
+            pl.DataFrame({"value": upper_edge}), "value", options
+        ).to_numpy()
+    assert (upper_edge[portfolios == 5] == scale).all()
+    assert (portfolios[upper_edge == scale] == 5).all()
+
+
+def test_next_double_up_returns_a_strictly_larger_value():
+    """The step above a value survives rounding at every scale."""
+    x = [-1e6, -8.0, -1.0, 0.0, 1e-300, 1.0, 8.0, 99.0, 1e6, 2.0**53]
+    assert all(_next_double_up(value) > value for value in x)
+
+
 def test_smooth_bunching_false_does_not_alter_clustered_breakpoints():
     """Test smooth_bunching = False does not alter clustered breakpoints."""
     data = pl.DataFrame(
@@ -437,12 +522,8 @@ def test_smooth_bunching_false_does_not_alter_clustered_breakpoints():
         "value",
         breakpoint_options(n_portfolios=5, smooth_bunching=False),
     )
-    raw_q = np.quantile(
-        data.get_column("value").to_numpy(), np.linspace(0, 1, 6)
-    )
-    assert bp[0] == raw_q[0]
-    for i in range(1, 6):
-        assert abs(bp[i] - (raw_q[i] + 1e-20)) < 1e-25
+    raw_q = np.quantile(data.get_column("value").to_numpy(), np.arange(6) / 5)
+    np.testing.assert_array_equal(bp, raw_q)
 
 
 def test_smooth_bunching_none_triggers_error():
@@ -696,7 +777,6 @@ def test_min_size_threshold_produces_correct_breakpoints():
     size_cutoff = np.quantile(mktcap, 0.2)
     above = mktcap > size_cutoff
     expected = np.quantile(sorting_var[above], np.linspace(0, 1, 6))
-    expected[1:] += 1e-20
 
     bp = compute_breakpoints(
         data,
@@ -717,7 +797,6 @@ def test_min_size_threshold_excludes_stocks_exactly_at_cutoff():
     assert not above[mktcap == size_cutoff].any()
 
     expected = np.quantile(sorting_var[above], np.linspace(0, 1, 4))
-    expected[1:] += 1e-20
     bp = compute_breakpoints(
         data,
         "sorting_var",
@@ -750,7 +829,6 @@ def test_min_size_threshold_with_na_mktcap_excludes_na_rows():
         data.get_column("sorting_var").to_numpy()[above],
         np.linspace(0, 1, 4),
     )
-    expected[1:] += 1e-20
     np.testing.assert_allclose(bp, expected)
 
 
