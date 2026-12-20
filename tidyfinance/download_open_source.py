@@ -2485,7 +2485,7 @@ def _validate_jkp_selection(
     availability: dict,
     dataset: str,
     region: str,
-    selector: str,
+    selector: list,
     frequency: str,
 ) -> None:
     """
@@ -2499,8 +2499,8 @@ def _validate_jkp_selection(
         One of 'factors', 'portfolios', or 'industry'.
     region : str
         The region or country code to validate.
-    selector : str
-        The factor code, theme, or industry classification to
+    selector : list of str
+        The factor codes, themes, or industry classification to
         validate.
     frequency : str
         Either 'monthly' or 'daily'.
@@ -2508,9 +2508,10 @@ def _validate_jkp_selection(
     Raises
     ------
     ValueError
-        If 'region' is not available for 'dataset', if 'selector' is
-        not available for 'region', or if 'selector' is only
-        available at monthly frequency but 'frequency' is 'daily'.
+        If 'region' is not available for 'dataset', if a value of
+        'selector' is not available for 'region', or if a value of
+        'selector' is only available at monthly frequency but
+        'frequency' is 'daily'. The error names every such value.
     """
     regions = list(availability.get(dataset, {}).keys())
     if region not in regions:
@@ -2521,21 +2522,24 @@ def _validate_jkp_selection(
         )
 
     available = availability[dataset][region]
-    if selector not in available:
+    unsupported = [s for s in selector if s not in available]
+    if unsupported:
         raise ValueError(
-            f"Unsupported selection {selector!r} for region {region!r} "
-            f"in dataset {dataset!r}. Use list_supported_jkp_factors("
-            f"{region!r}, {dataset!r}) to see valid values."
+            f"Unsupported selection {', '.join(map(repr, unsupported))} "
+            f"for region {region!r} in dataset {dataset!r}. Use "
+            f"list_supported_jkp_factors({region!r}, {dataset!r}) to see "
+            "valid values."
         )
 
-    if dataset == "factors":
-        monthly_only = availability.get("factors_monthly_only", {}).get(
-            region, []
-        )
-        if frequency == "daily" and selector in monthly_only:
+    if dataset == "factors" and frequency == "daily":
+        monthly = availability.get("factors_monthly_only", {}).get(region, [])
+        monthly_only = [s for s in selector if s in monthly]
+        if monthly_only:
+            verb = "is" if len(monthly_only) == 1 else "are"
             raise ValueError(
-                f"{selector!r} is only available at monthly frequency "
-                f"for region {region!r}. Set frequency='monthly'."
+                f"{', '.join(map(repr, monthly_only))} {verb} only available "
+                f"at monthly frequency for region {region!r}. Set "
+                "frequency='monthly'."
             )
 
 
@@ -2742,7 +2746,7 @@ def _process_jkp_data(
 def download_data_jkp(
     dataset: str = "factors",
     region: str = "usa",
-    factors: str = "all_factors",
+    factors: str | list[str] = "all_factors",
     classification: str = "gics",
     frequency: str = "monthly",
     weighting: str = "vw_cap",
@@ -2782,14 +2786,18 @@ def download_data_jkp(
         for the reference datasets 'nyse_cutoffs' and
         'return_cutoffs'. Call 'list_supported_jkp_factors' to see the
         available regions.
-    factors : str, default 'all_factors'
+    factors : str or list of str, default 'all_factors'
         The factor content for the 'factors' and 'portfolios'
         datasets. For 'factors': 'mkt' (the market factor),
         'all_factors' (all factors), 'all_themes' (all themes), a
-        single theme (e.g., 'value', 'momentum'), or a single factor
-        code (e.g., 'be_me', 'ret_12_1'). For 'portfolios': a single
-        factor code. Call 'list_supported_jkp_factors(region, dataset)'
-        to see the values available for a region.
+        theme (e.g., 'value', 'momentum'), or a factor code (e.g.,
+        'be_me', 'ret_12_1'). For 'portfolios': a factor code. Several
+        values download one file each and combine them into one
+        table, e.g. ['be_me', 'ret_12_1']. If any of the files fails
+        to download, the function returns an empty data frame instead
+        of a partial table. Call
+        'list_supported_jkp_factors(region, dataset)' to see the
+        values available for a region.
     classification : str, default 'gics'
         The industry classification for the 'industry' dataset,
         either 'gics' or 'ff49' (Fama-French 49 industries).
@@ -2842,6 +2850,7 @@ def download_data_jkp(
         dataset='portfolios', region='usa', factors='be_me',
         start_date='2000-01-01', end_date='2020-12-31',
     )
+    download_data_jkp(region='usa', factors=['be_me', 'ret_12_1'])
     download_data_jkp(dataset='industry', region='usa', classification='gics')
     download_data_jkp(dataset='nyse_cutoffs')
     ```
@@ -2899,6 +2908,21 @@ def download_data_jkp(
             "frequency. Set frequency='monthly'."
         )
 
+    if dataset == "industry":
+        if not isinstance(classification, str):
+            raise ValueError("'classification' must be a single string.")
+    else:
+        if isinstance(factors, str):
+            factors = [factors]
+        if (
+            not isinstance(factors, (list, tuple))
+            or not factors
+            or not all(isinstance(f, str) for f in factors)
+        ):
+            raise ValueError(
+                "'factors' must be a non-empty string or list of strings."
+            )
+
     try:
         availability = _fetch_jkp_availability()
     except Exception:
@@ -2909,23 +2933,39 @@ def download_data_jkp(
         )
         return pl.DataFrame()
 
-    selector = classification if dataset == "industry" else factors
+    selector = (
+        [classification]
+        if dataset == "industry"
+        else list(dict.fromkeys(factors))
+    )
     _validate_jkp_selection(availability, dataset, region, selector, frequency)
 
-    url = _build_jkp_url(dataset, region, selector, frequency, weighting)
+    urls = [
+        _build_jkp_url(dataset, region, s, frequency, weighting)
+        for s in selector
+    ]
 
     try:
-        raw_data = _download_jkp_file(url)
+        raw_files = [_download_jkp_file(url) for url in urls]
     except Exception:
-        raw_data = pl.DataFrame()
+        raw_files = [pl.DataFrame()]
 
-    if raw_data.is_empty():
+    # A partial table could pass for the full selection, so any failed
+    # or empty file empties the result.
+    if any(f.is_empty() for f in raw_files):
         warnings.warn(
             "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
-        return raw_data
+        return pl.DataFrame()
+
+    # Selections can overlap, e.g. 'be_me' and 'all_factors'. Each file
+    # infers its own column types, so the files are combined with the
+    # common supertype of each column.
+    raw_data = pl.concat(raw_files, how="diagonal_relaxed").unique(
+        maintain_order=True
+    )
 
     data_frequency = "monthly" if dataset == "industry" else frequency
     processed_data = _process_jkp_data(
