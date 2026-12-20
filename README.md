@@ -174,6 +174,40 @@ tf.download_data(
 )
 ```
 
+To download the monthly investor sentiment index of Baker and Wurgler (2006, 2007) from [Jeffrey Wurgler's website](https://pages.stern.nyu.edu/~jwurgler/). Reading the Excel file requires the optional `excel` extra (`pip install "tidyfinance[excel]"`):
+
+```python
+tf.download_data(
+    domain="Baker-Wurgler",
+    dataset="sentiment_monthly",
+    start_date="2020-01-01",
+    end_date="2020-12-31",
+)
+```
+
+To download the monthly Economic Policy Uncertainty index of Baker, Bloom, and Davis (2016) from [policyuncertainty.com](https://www.policyuncertainty.com/us_monthly.html), optionally selecting `"epu_monthly"` (the default, the news-based index from 1900) or `"epu_three_component_monthly"` (the legacy three-component index from 1985). Reading the Excel file requires the optional `excel` extra (`pip install "tidyfinance[excel]"`):
+
+```python
+tf.download_data(
+    domain="Economic Policy Uncertainty",
+    dataset="epu_monthly",
+    start_date="2020-01-01",
+    end_date="2020-12-31",
+)
+```
+
+To download the monthly macro, financial, and real uncertainty indexes of Jurado, Ludvigson, and Ng (2015) and Ludvigson, Ma, and Ng (2021) from [Sydney Ludvigson's website](https://www.sydneyludvigson.com/macro-and-financial-uncertainty-indexes), optionally selecting the forecast `horizon` in months (`1`, the default, `3`, or `12`). The function finds the current file on the website, whose name changes with each update. Reading the Excel files requires the optional `excel` extra (`pip install "tidyfinance[excel]"`):
+
+```python
+tf.download_data(
+    domain="Ludvigson",
+    dataset="uncertainty_monthly",
+    start_date="2020-01-01",
+    end_date="2020-12-31",
+    horizon=1,
+)
+```
+
 To download the cost of capital (WACC) by industry from [Aswath Damodaran's data library](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/data.html), optionally selecting a `region` (e.g., `"us"`, the default, or `"europe"`) and archived years via `year`. Reading the Excel files requires the optional `excel` extra (`pip install "tidyfinance[excel]"`):
 
 ```python
