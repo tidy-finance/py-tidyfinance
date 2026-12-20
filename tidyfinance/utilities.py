@@ -194,9 +194,10 @@ def list_supported_indexes() -> pl.DataFrame:
     """Return a DataFrame of supported financial indexes.
 
     Each row corresponds to one index and pairs the index name with the
-    URL of an iShares CSV holdings file plus the number of header rows
-    to skip when parsing it. This table powers
-    'download_data_constituents'.
+    URL of an iShares holdings file, a CSV file for the US funds and a
+    fund document (an Excel 2003 XML workbook) for the European funds,
+    plus the number of header rows to skip when parsing it. This table
+    powers 'download_data_constituents'.
 
     Returns
     -------
@@ -204,7 +205,7 @@ def list_supported_indexes() -> pl.DataFrame:
         A DataFrame with three columns:
 
         - 'index': name of the financial index (e.g. 'DAX', 'S&P 500').
-        - 'url': URL of the CSV file with constituent holdings.
+        - 'url': URL of the file with constituent holdings.
         - 'skip': number of preamble rows in the provider file. Kept for
           compatibility; the header row is now detected automatically.
 
@@ -219,17 +220,17 @@ def list_supported_indexes() -> pl.DataFrame:
     data = [
         (
             "DAX",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251464/ishares-dax-ucits-etf-de-fund/1495092304805.ajax?fileType=csv&fileName=DAXEX_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251464&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
             "EURO STOXX 50",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251783/ishares-euro-stoxx-50-ucits-etf-de-fund/1495092304805.ajax?fileType=csv&fileName=EXW1_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251783&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
             "Dow Jones Industrial Average",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251770/ishares-dow-jones-industrial-average-ucits-etf-de-fund/1495092304805.ajax?fileType=csv&fileName=EXI3_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251770&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
@@ -259,12 +260,12 @@ def list_supported_indexes() -> pl.DataFrame:
         ),
         (
             "Nasdaq 100",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251896/ishares-nasdaq100-ucits-etf-de-fund/1495092304805.ajax?fileType=csv&fileName=EXXT_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251896&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
             "FTSE 100",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251795/ishares-ftse-100-ucits-etf-inc-fund/1495092304805.ajax?fileType=csv&fileName=IUSZ_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251795&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
@@ -274,7 +275,7 @@ def list_supported_indexes() -> pl.DataFrame:
         ),
         (
             "Nikkei 225",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/253742/ishares-nikkei-225-ucits-etf/1495092304805.ajax?fileType=csv&fileName=CSNKY_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=253742&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
@@ -284,17 +285,17 @@ def list_supported_indexes() -> pl.DataFrame:
         ),
         (
             "STOXX Europe 600",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251931/ishares-stoxx-europe-600-ucits-etf-de-fund/1495092304805.ajax?fileType=csv&fileName=EXSA_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251931&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
             "MDAX",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251845/ishares-mdax-ucits-etf-de-fund/1495092304805.ajax?fileType=csv&fileName=EXS3_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251845&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
             "TecDAX",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251948/ishares-tecdax-ucits-etf-de-fund/1495092304805.ajax?fileType=csv&fileName=EXS2_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251975&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
@@ -304,7 +305,7 @@ def list_supported_indexes() -> pl.DataFrame:
         ),
         (
             "MSCI Europe",
-            "https://www.ishares.com/ch/professionelle-anleger/de/produkte/251860/ishares-msci-europe-ucits-etf-inc-fund/1495092304805.ajax?fileType=csv&fileName=IQQY_holdings&dataType=fund",
+            "https://www.blackrock.com/varnish-api/uk-retail01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=de-ishares-v2&locale=de_DE&portfolioId=251860&component=fundDownloadV2&userType=individual",
             2,
         ),
         (
