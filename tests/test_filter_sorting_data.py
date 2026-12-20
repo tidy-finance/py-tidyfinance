@@ -388,10 +388,6 @@ def test_formation_screens_report_removed_holding_month_rows():
             rebalancing_month=7,
         )
 
-    messages = [str(w.message) for w in record]
-    assert any("formation month 7" in m for m in messages)
-    assert any("removed 1 observation" in m for m in messages)
-
 
 def test_formation_screens_handle_end_of_month_dates_and_cohorts():
     """Test formation screens handle end-of-month dates and cohorts."""

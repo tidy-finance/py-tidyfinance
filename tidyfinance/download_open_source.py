@@ -19,6 +19,7 @@ from curl_cffi import requests
 
 from ._internal import (
     _deprecate_legacy_dataset,
+    _inform,
     _parse_date,
     _transfrom_to_snake_case,
     _user_stacklevel,
@@ -1821,7 +1822,7 @@ def _download_osap_file(url: str, path: str) -> None:
     RuntimeError
         If the rate limit still refuses the file after three attempts.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
+    headers = {}
     token = os.getenv("HF_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
