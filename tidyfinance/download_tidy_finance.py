@@ -28,8 +28,11 @@ _SUPPORTED_DATASETS_HF = (
     "factor_library_persistence",
 )
 
+# min_listing_age and exclude_negative_book_equity have one value per
+# release, so they have no default and stay unrestricted.
 _FACTOR_LIBRARY_DEFAULTS = {
     "min_size_quantile": 0.2,
+    "min_stock_price": None,
     "exclude_financials": False,
     "exclude_utilities": False,
     "exclude_negative_earnings": False,
@@ -43,10 +46,6 @@ _FACTOR_LIBRARY_DEFAULTS = {
     "weighting_scheme": "VW",
 }
 
-_FACTOR_LIBRARY_SUPPORTED_FILTERS = (
-    "sorting_variable",
-    *_FACTOR_LIBRARY_DEFAULTS.keys(),
-)
 
 _hf_session = requests.Session()
 
@@ -306,12 +305,11 @@ _FACTOR_LIBRARY_RETURNS_SCHEMA = {
     "ret": pl.Float64,
 }
 
+# Every column of the cost files passes through, so a result without
+# any cost file has only the keys.
 _FACTOR_LIBRARY_COSTS_SCHEMA = {
     "id": pl.Int32,
     "date": pl.Date,
-    "turnover": pl.Float64,
-    "cost": pl.Float64,
-    "microcap_share": pl.Float64,
 }
 
 # Hugging Face allows anonymous users 3,000 files per five minutes and IP
@@ -644,13 +642,17 @@ def _filter_factor_library_grid(
         'min_size_quantile=None' includes all size groups). Passing
         '[None]' selects the missing level instead, e.g.
         'min_size_quantile=[None]' for the portfolios without a size
-        screen. Supported columns and their defaults are:
+        screen. Every column of the grid can be filtered on. The columns
+        and their defaults are:
 
         - 'sorting_variable': no default. When omitted, all sorting
           variables are returned (subject to the remaining defaults).
         - 'min_size_quantile': 0.2
+        - 'min_stock_price': None, i.e. the rows without a price screen
+        - 'min_listing_age': no default (unrestricted)
         - 'exclude_financials': False
         - 'exclude_utilities': False
+        - 'exclude_negative_book_equity': no default (unrestricted)
         - 'exclude_negative_earnings': False
         - 'sorting_variable_lag': "6m"
         - 'rebalancing': "monthly"
@@ -660,6 +662,10 @@ def _filter_factor_library_grid(
         - 'breakpoints_exchanges': "NYSE"
         - 'breakpoints_min_size_threshold': None
         - 'weighting_scheme': "VW"
+        - 'is_osap_path', 'is_jkp_path', 'is_hxz_path': no default
+
+        Defaults on columns that the grid of 'grid_revision' lacks are
+        skipped.
 
     Returns
     -------
@@ -670,14 +676,10 @@ def _filter_factor_library_grid(
     Raises
     ------
     ValueError
-        If an unrecognised filter name is provided.
+        If a filter is passed for a column that the grid of
+        'grid_revision' lacks.
     """
-    unsupported = set(filters) - set(_FACTOR_LIBRARY_SUPPORTED_FILTERS)
-    if unsupported:
-        raise ValueError(
-            f"Unsupported filter name(s): {sorted(unsupported)}. "
-            f"Supported filters: {list(_FACTOR_LIBRARY_SUPPORTED_FILTERS)}."
-        )
+    user_supplied = set(filters)
 
     if filters.get("sorting_method", "univariate") != "univariate":
         if filters.get("n_portfolios_secondary") is None:
@@ -700,6 +702,21 @@ def _filter_factor_library_grid(
                 filters[col] = default
 
     grid = download_factor_library_grid(grid_revision=grid_revision)
+
+    # Every column of the grid can be filtered on, so the columns of a
+    # later release need no change to the package. A default on a column
+    # that the grid lacks selects what the release has anyway, so it is
+    # dropped; a filter that the caller asked for cannot be applied.
+    missing = [col for col in filters if col not in grid.columns]
+    requested_missing = [col for col in missing if col in user_supplied]
+    if requested_missing:
+        columns = [col for col in grid.columns if col != "id"]
+        raise ValueError(
+            f"The grid of revision '{grid_revision}' has no column(s) "
+            f"{requested_missing}. Columns of this grid: {columns}."
+        )
+    filters = {col: v for col, v in filters.items() if col not in missing}
+
     for col, value in filters.items():
         values = value if isinstance(value, (list, tuple)) else [value]
         if values == [None]:
@@ -790,13 +807,7 @@ def _download_factor_library_table(
         data = pl.DataFrame(schema={**schema, "id": id_grid.schema["id"]})
     # Values are stored in single precision; return them in double
     # precision.
-    data = data.with_columns(
-        [
-            pl.col(c).cast(pl.Float64)
-            for c, t in schema.items()
-            if t == pl.Float64 and c in data.columns
-        ]
-    )
+    data = data.with_columns(pl.col(pl.Float32).cast(pl.Float64))
 
     no_data = (
         id_grid.select("id")
@@ -1049,8 +1060,8 @@ def download_data_huggingface(
     selected via '_filter_factor_library_grid', the matching return
     data is downloaded, and the result is filtered to 'start_date' and
     'end_date' when both are supplied. 'factor_library_costs' downloads
-    the turnover, the trading cost, and the microcap share of each
-    portfolio from January 1994, with the same filters and 'ids' as
+    the turnover, the trading costs, the price impact, and the microcap
+    share of each portfolio, with the same filters and 'ids' as
     'factor_library' and the grid joined in the same way. For
     'factor_library_grid', the grid itself is returned via
     'download_factor_library_grid'. 'factor_library_persistence'
@@ -1068,8 +1079,8 @@ def download_data_huggingface(
     For 'dataset' set to 'factor_library', the defaults below reflect
     one common portfolio construction choice but may not suit every
     research question; always verify that the selected combination
-    matches the intended design. Supported filter columns and their
-    defaults are:
+    matches the intended design. Every column of the grid can be
+    filtered on. The columns and their defaults are:
 
     - 'sorting_variable': optional. The firm characteristic used to
       sort stocks into portfolios, named like the Open Source Asset
@@ -1080,10 +1091,18 @@ def download_data_huggingface(
     - 'min_size_quantile' (defaults to 0.2): fraction of the smallest
       stocks (by market cap) excluded from the portfolio universe; 0.2
       drops the bottom 20%.
+    - 'min_stock_price' (defaults to None, no price screen): minimum
+      stock price in the month before, None (none) or 5.
+    - 'min_listing_age' (no default, unrestricted): minimum listing
+      age in months, None (none) in the November 2026 release and 24
+      in the October 2026 release.
     - 'exclude_financials' (defaults to False): whether to drop
       financial-sector stocks (SIC 6000-6799) from the universe.
     - 'exclude_utilities' (defaults to False): whether to drop
       utility-sector stocks (SIC 4900-4999) from the universe.
+    - 'exclude_negative_book_equity' (no default, unrestricted):
+      whether to drop firms with negative book equity, always False so
+      far.
     - 'exclude_negative_earnings' (defaults to False): whether to drop
       firms with negative earnings before sorting.
     - 'sorting_variable_lag' (defaults to '6m'): lag applied to the
@@ -1110,6 +1129,16 @@ def download_data_huggingface(
     - 'weighting_scheme' (defaults to 'VW'): return weighting within
       portfolios; 'VW' for value-weighted, 'EW' for equal-weighted, or
       'capped VW' for value-weighted with capped weights.
+    - 'is_osap_path', 'is_jkp_path', 'is_hxz_path' (no default): flags
+      for the specification closest to the original study, as Open
+      Source Asset Pricing documents it, and the specifications of
+      Jensen, Kelly, and Pedersen (2023) and of Hou, Xue, and Zhang
+      (2020). These specifications differ from the defaults above, so
+      combine the flags with 'fill_all=True', e.g.
+      'is_jkp_path=True, fill_all=True'.
+
+    Defaults on columns that the grid of an earlier release lacks are
+    skipped.
 
     Passing 'None' for any filter column removes that filter entirely,
     returning all values for that column (e.g., 'min_size_quantile=None'
@@ -1153,8 +1182,8 @@ def download_data_huggingface(
         unspecified columns are fixed at the defaults listed above).
         Passing None for any parameter removes that filter entirely,
         returning all values for that column, and '[None]' selects its
-        missing level. Passing an unrecognised
-        column name raises a 'ValueError'. 'ids' cannot be combined
+        missing level. A filter on a column that the grid of
+        'grid_revision' lacks raises a 'ValueError'. 'ids' cannot be combined
         with filter arguments. 'revision' and 'grid_revision' pin the
         releases of the returns (or costs) and of the grid. For
         'dataset' set to 'factor_library_grid', 'refresh=True' downloads
@@ -1173,13 +1202,29 @@ def download_data_huggingface(
         snapshots filtered to the requested date range. For
         'factor_library', contains the columns 'id', 'date', and 'ret'
         joined with the full grid metadata for the matched portfolio
-        IDs.
+        IDs. For 'factor_library_costs', contains the columns 'id',
+        'date', 'turnover', one column 'cost_<measure>' per spread
+        measure of the release, in units of 'ret', 'impact' (the price
+        impact per dollar of the size of each leg, so 'ret - W * impact'
+        is the return of legs worth 'W' dollars each), and
+        'microcap_share', joined with the grid metadata in the same way.
+        The costs are 0 in months without trades and missing before a
+        measure starts, e.g. 'cost_quoted' before February 1993.
+        'microcap_share' is missing in months without holdings. The
+        November 2026 release has 'cost_quoted', 'cost_gibbs',
+        'cost_high_low', 'cost_close_high_low', 'cost_edge',
+        'cost_vov', and 'cost_composite_spread'; later releases add
+        measures, such as 'cost_hierarchy_spread', and every column is
+        passed through. Releases before November 2026 have a single
+        'cost' column from January 1994 instead. A result without any
+        cost file has only the columns 'id' and 'date' and the grid
+        columns.
 
     Raises
     ------
     ValueError
-        If 'dataset' is None, unsupported, or if invalid filter names
-        are passed for the factor library.
+        If 'dataset' is None or unsupported, or if a filter is passed
+        for a column that the grid of 'grid_revision' lacks.
 
     Examples
     --------
