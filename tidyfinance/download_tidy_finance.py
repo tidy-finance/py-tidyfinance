@@ -14,7 +14,6 @@ from curl_cffi import requests
 
 from ._internal import (
     _deprecate_legacy_dataset,
-    _get_random_user_agent,
     _inform,
     _parse_date,
     _user_stacklevel,
@@ -79,8 +78,9 @@ def _read_parquet_url(url: str) -> pl.DataFrame:
     """
     Fetch a parquet file over HTTPS and parse it with polars.
 
-    Single-shot seam used wherever the pandas implementation called
-    'pd.read_parquet(url)' directly. Tests patch this function.
+    Retries a file that Hugging Face refused because of its rate limit
+    (HTTP 429) after the limit resets, twice at most. Other download
+    failures raise right away. Tests patch this function.
 
     Parameters
     ----------
@@ -92,12 +92,11 @@ def _read_parquet_url(url: str) -> pl.DataFrame:
     pl.DataFrame
         The parsed parquet content.
     """
-    response = requests.get(
-        url,
-        headers={"User-Agent": _get_random_user_agent()},
-        impersonate="chrome",
-        timeout=120,
-    )
+    for attempt in range(3):
+        response = requests.get(url, impersonate="chrome", timeout=120)
+        if response.status_code != 429 or attempt == 2:
+            break
+        _wait_for_rate_limit(_rate_limit_reset(response))
     response.raise_for_status()
     return _parse_parquet(response.content)
 

@@ -19,8 +19,6 @@ from curl_cffi import requests
 
 from ._internal import (
     _deprecate_legacy_dataset,
-    _get_random_user_agent,
-    _inform,
     _parse_date,
     _transfrom_to_snake_case,
     _user_stacklevel,
@@ -57,10 +55,7 @@ def _fetch_csv(url: str, timeout: int = 60, **read_csv_kwargs) -> pl.DataFrame:
     pl.DataFrame
         The parsed CSV file.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome120", timeout=timeout
-    )
+    response = requests.get(url, impersonate="chrome120", timeout=timeout)
     response.raise_for_status()
     return pl.read_csv(io.BytesIO(response.content), **read_csv_kwargs)
 
@@ -89,10 +84,7 @@ def _fetch_google_drive_csv(url: str, timeout: int = 120) -> pl.DataFrame:
     ValueError
         If Google Drive returns an HTML page instead of the CSV file.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome120", timeout=timeout
-    )
+    response = requests.get(url, impersonate="chrome120", timeout=timeout)
     response.raise_for_status()
 
     content_type = response.headers.get("content-type") or ""
@@ -106,7 +98,13 @@ def _fetch_google_drive_csv(url: str, timeout: int = 120) -> pl.DataFrame:
             "Google Drive returned an HTML page instead of a CSV."
         )
 
-    return pl.read_csv(io.BytesIO(response.content))
+    # Missing values are written as "NA", and many columns hold nothing
+    # else in the first rows, so the types are inferred from all rows.
+    return pl.read_csv(
+        io.BytesIO(response.content),
+        null_values="NA",
+        infer_schema_length=None,
+    )
 
 
 def _fetch_whitespace_table(
@@ -132,10 +130,7 @@ def _fetch_whitespace_table(
     pl.DataFrame
         The parsed table with columns 'names'.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome120", timeout=timeout
-    )
+    response = requests.get(url, impersonate="chrome120", timeout=timeout)
     response.raise_for_status()
     lines = [
         re.sub(r"\s+", ",", line.strip())
@@ -912,8 +907,8 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
     --------
     ```python
     from tidyfinance import download_data
-    download_data('Index Constituents', index='DAX')
-    download_data('Index Constituents', path='DAXEX_holdings.csv')
+    download_data('Index Constituents', index='S&P 500')
+    download_data('Index Constituents', path='IVV_holdings.csv')
     ```
     """
     symbol_blacklist = {"", "-", "USD", "GXU4", "EUR", "MARGIN_EUR", "MLIFT"}
@@ -940,14 +935,7 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
 
         index_row = supported_indexes.filter(pl.col("index") == index)
         url = index_row.get_column("url").item()
-        headers = {"User-Agent": _get_random_user_agent()}
-
-        try:
-            response = requests.get(
-                url, impersonate="chrome120", headers=headers
-            )
-        except Exception:
-            response = requests.get(url, impersonate="chrome120")
+        response = requests.get(url, impersonate="chrome120")
 
         if response.status_code != 200:
             raise ValueError(
@@ -958,6 +946,21 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
                 "domain='Index Constituents', path='holdings.csv')."
             )
         text = response.text
+
+    # iShares answers a moved or retired holdings link with a web page,
+    # not an error, which would otherwise be parsed as a table.
+    if re.match(r"\s*<(!doctype html|html)", text, flags=re.IGNORECASE):
+        if path is None:
+            raise ValueError(
+                f"Got a web page instead of the holdings CSV for index "
+                f"{index} from {url}. iShares changed its website in "
+                "December 2026 and no longer serves this file at that "
+                "address. Download the holdings CSV from the fund's web "
+                "page in your browser and pass it via 'path', e.g. "
+                "download_data(domain='Index Constituents', "
+                "path='holdings.csv')."
+            )
+        raise ValueError(f"{path} is a web page, not a holdings CSV.")
 
     # Find the header row instead of skipping a fixed number of rows.
     lines = text.splitlines()
@@ -986,6 +989,10 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
             pl.col("Börse").alias("exchange"),
         )
     elif "Asset Class" in df.columns:
+        # iShares' US files also list swaps and warrants with asset class
+        # "Equity"; only their type tells them apart from the stocks.
+        if "Type" in df.columns:
+            df = df.filter(pl.col("Type") == "EQUITY")
         df = df.filter(pl.col("Asset Class") == "Equity").select(
             pl.col("Ticker").alias("symbol"),
             pl.col("Name").alias("name"),
@@ -1050,6 +1057,15 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
         "Korea Exchange": ".KS",
         "Shanghai Stock Exchange": ".SS",
         "Shenzhen Stock Exchange": ".SZ",
+        # As iShares' US holdings files spell them.
+        "Deutsche Boerse Xetra": ".DE",
+        "Hong Kong Exchanges And Clearing Ltd": ".HK",
+        "Nyse Euronext - Euronext Brussels": ".BR",
+        "Nyse Euronext - Euronext Lisbon": ".LS",
+        "XBSP": ".SA",
+        "Bolsa Mexicana De Valores": ".MX",
+        "Oslo Bors Asa": ".OL",
+        "Korea Exchange (Stock Market)": ".KS",
     }
     df = df.with_columns(
         (
@@ -1087,6 +1103,15 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
         "Korea Exchange": "KRW",
         "Shanghai Stock Exchange": "CNY",
         "Shenzhen Stock Exchange": "CNY",
+        # As iShares' US holdings files spell them.
+        "Deutsche Boerse Xetra": "EUR",
+        "Hong Kong Exchanges And Clearing Ltd": "HKD",
+        "Nyse Euronext - Euronext Brussels": "EUR",
+        "Nyse Euronext - Euronext Lisbon": "EUR",
+        "XBSP": "BRL",
+        "Bolsa Mexicana De Valores": "MXN",
+        "Oslo Bors Asa": "NOK",
+        "Korea Exchange (Stock Market)": "KRW",
     }
     df = df.with_columns(
         pl.col("exchange")
@@ -1155,7 +1180,6 @@ def download_data_fred(
             f"https://fred.stlouisfed.org/series/{s}/downloaddata/{s}.csv",
         ]
         headers = {
-            "User-Agent": _get_random_user_agent(),
             "Accept": "text/csv,text/plain,*/*",
             "Accept-Language": "en-US,en;q=0.9",
         }
@@ -1289,20 +1313,14 @@ def _apply_fred_md_tcode(x: np.ndarray, code: int) -> np.ndarray:
 def _fetch_fred_md_text(url: str) -> str:
     """GET a FRED-MD/QD CSV (Akamai-safe via curl_cffi impersonation);
     raise on failure."""
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome110", timeout=60
-    )
+    response = requests.get(url, impersonate="chrome110", timeout=60)
     response.raise_for_status()
     return response.text
 
 
 def _fetch_fred_md_bytes(url: str) -> bytes:
     """GET a FRED-MD vintage archive (zip) as bytes."""
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome110", timeout=180
-    )
+    response = requests.get(url, impersonate="chrome110", timeout=180)
     response.raise_for_status()
     return response.content
 
@@ -1642,13 +1660,7 @@ def download_data_stock_prices(
             "&interval=1d"
         )
 
-        headers = {"User-Agent": _get_random_user_agent()}
-        try:
-            response = requests.get(
-                url, impersonate="chrome120", headers=headers
-            )
-        except Exception:
-            response = requests.get(url, impersonate="chrome120")
+        response = requests.get(url, impersonate="chrome120")
 
         if response.status_code == 200:
             raw_data = response.json().get("chart", {}).get("result", [])
@@ -2457,13 +2469,10 @@ def _fetch_jkp_availability(max_tries: int = 3) -> dict:
         attempts.
     """
     url = f"{_JKP_BASE_URL}/public/availability.json"
-    headers = {"User-Agent": _get_random_user_agent()}
     last_error = None
     for _ in range(max_tries):
         try:
-            response = requests.get(
-                url, headers=headers, timeout=60, impersonate="chrome120"
-            )
+            response = requests.get(url, timeout=60, impersonate="chrome120")
             response.raise_for_status()
             return response.json()
         except Exception as e:
@@ -2629,14 +2638,11 @@ def _download_jkp_file(url: str, max_tries: int = 5) -> pl.DataFrame:
     ValueError
         If no CSV file is found in the downloaded archive.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
     last_error = None
     response = None
     for _ in range(max_tries):
         try:
-            response = requests.get(
-                url, headers=headers, timeout=180, impersonate="chrome120"
-            )
+            response = requests.get(url, timeout=180, impersonate="chrome120")
             response.raise_for_status()
             break
         except Exception as e:
@@ -2673,13 +2679,10 @@ def _download_jkp_csv(url: str, max_tries: int = 5) -> pl.DataFrame:
     Exception
         If the file could not be downloaded after 'max_tries' attempts.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
     last_error = None
     for _ in range(max_tries):
         try:
-            response = requests.get(
-                url, headers=headers, timeout=180, impersonate="chrome120"
-            )
+            response = requests.get(url, timeout=180, impersonate="chrome120")
             response.raise_for_status()
             return pl.read_csv(
                 io.BytesIO(response.content), null_values=["na"]
@@ -3177,12 +3180,7 @@ def _download_damodaran_file(file_path: str) -> pl.DataFrame | None:
     error = None
     for attempt in range(3):
         try:
-            response = requests.get(
-                url,
-                headers={"User-Agent": _get_random_user_agent()},
-                impersonate="chrome",
-                timeout=60,
-            )
+            response = requests.get(url, impersonate="chrome", timeout=60)
         except Exception as e:
             error = e
             response = None

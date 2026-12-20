@@ -39,10 +39,6 @@ def test_download_errors_can_return_none():
             return_value=_supported_indexes_df(),
         ),
         patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
-        ),
-        patch(
             "tidyfinance.download_open_source.requests.get",
             side_effect=Exception("network error"),
         ),
@@ -59,10 +55,6 @@ def test_non_200_responses_fail():
         patch(
             "tidyfinance.download_open_source.list_supported_indexes",
             return_value=_supported_indexes_df(),
-        ),
-        patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
         ),
         patch(
             "tidyfinance.download_open_source.requests.get",
@@ -93,10 +85,6 @@ def test_german_csv_layout_is_parsed_and_cleaned():
         patch(
             "tidyfinance.download_open_source.list_supported_indexes",
             return_value=_supported_indexes_df("DAX"),
-        ),
-        patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
         ),
         patch(
             "tidyfinance.download_open_source.requests.get",
@@ -165,10 +153,6 @@ def test_asset_class_layout_covers_exchanges_and_symbol_rules():
             return_value=_supported_indexes_df("MSCI World"),
         ),
         patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
-        ),
-        patch(
             "tidyfinance.download_open_source.requests.get",
             return_value=response_mock,
         ),
@@ -226,10 +210,6 @@ def test_download_request_pipeline_is_executed():
             ),
         ),
         patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="test-agent",
-        ),
-        patch(
             "tidyfinance.download_open_source.requests.get",
             return_value=response_mock,
         ) as mock_get,
@@ -258,10 +238,6 @@ def test_header_row_is_detected_after_preamble():
         patch(
             "tidyfinance.download_open_source.list_supported_indexes",
             return_value=_supported_indexes_df("DAX"),
-        ),
-        patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
         ),
         patch(
             "tidyfinance.download_open_source.requests.get",
@@ -370,10 +346,6 @@ def test_failed_download_points_to_path_fallback():
             return_value=_supported_indexes_df(),
         ),
         patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
-        ),
-        patch(
             "tidyfinance.download_open_source.requests.get",
             return_value=response_mock,
         ),
@@ -385,3 +357,135 @@ def test_failed_download_points_to_path_fallback():
 if __name__ == "__main__":
     # Run all tests
     pytest.main([__file__])
+
+
+_WEB_PAGE = (
+    "<!doctype html>\n<html><head><title>iShares</title></head>\n"
+    "<body>Asset Class</body></html>"
+)
+
+
+def test_web_page_instead_of_csv_fails_clearly():
+    """A web page instead of the holdings CSV raises a clear error."""
+    response_mock = MagicMock()
+    response_mock.status_code = 200
+    response_mock.text = _WEB_PAGE
+    with (
+        patch(
+            "tidyfinance.download_open_source.list_supported_indexes",
+            return_value=_supported_indexes_df("DAX"),
+        ),
+        patch(
+            "tidyfinance.download_open_source.requests.get",
+            return_value=response_mock,
+        ),
+    ):
+        with pytest.raises(ValueError, match="web page instead"):
+            download_data_constituents(index="DAX")
+
+
+def test_web_page_in_path_fails_clearly(tmp_path):
+    """A saved web page passed via path raises a clear error."""
+    file = tmp_path / "holdings.csv"
+    file.write_text(_WEB_PAGE, encoding="utf-8")
+    with pytest.raises(ValueError, match="is a web page"):
+        download_data_constituents(path=file)
+
+
+def test_swaps_and_warrants_in_us_files_are_dropped(tmp_path):
+    """Swaps and warrants in iShares' US holdings files are dropped."""
+    csv = "\n".join(
+        [
+            "Ticker,Name,Type,Sector,Asset Class,Market Value,Location,"
+            "Exchange",
+            "ABC,ALPHA INC,EQUITY,Sector,Equity,1,United States,NYSE",
+            "ABC,ALPHA INC,SWAP,Sector,Equity,0,United States,NYSE",
+            "XYZ,OMEGA WARRANT,WARRANT,Sector,Equity,0,United States,"
+            "NASDAQ",
+        ]
+    )
+    file = tmp_path / "holdings.csv"
+    file.write_text(csv, encoding="utf-8")
+
+    out = download_data_constituents(path=file)
+
+    assert out["symbol"].to_list() == ["ABC"]
+
+
+def test_us_file_exchange_names_get_suffixes_and_currencies(tmp_path):
+    """Exchange names of iShares' US holdings files are mapped."""
+    exchanges = [
+        "Hong Kong Exchanges And Clearing Ltd",
+        "Korea Exchange (Stock Market)",
+        "Nyse Euronext - Euronext Brussels",
+        "Nyse Euronext - Euronext Lisbon",
+        "Oslo Bors Asa",
+        "Deutsche Boerse Xetra",
+        "Bolsa Mexicana De Valores",
+        "XBSP",
+        "NYSE",
+    ]
+    rows = [
+        f"SYM{i},Company {i},EQUITY,Sector,Equity,1,Loc,{exchange}"
+        for i, exchange in enumerate(exchanges, start=1)
+    ]
+    file = tmp_path / "holdings.csv"
+    file.write_text(
+        "\n".join(
+            [
+                "Ticker,Name,Type,Sector,Asset Class,Market Value,"
+                "Location,Exchange",
+                *rows,
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    out = download_data_constituents(path=file)
+
+    assert out["symbol"].to_list() == [
+        "SYM1.HK",
+        "SYM2.KS",
+        "SYM3.BR",
+        "SYM4.LS",
+        "SYM5.OL",
+        "SYM6.DE",
+        "SYM7.MX",
+        "SYM8.SA",
+        "SYM9",
+    ]
+    assert out["currency"].to_list() == [
+        "HKD",
+        "KRW",
+        "EUR",
+        "EUR",
+        "NOK",
+        "EUR",
+        "MXN",
+        "BRL",
+        "USD",
+    ]
+
+
+def test_us_indexes_point_to_latest_holdings_files():
+    """US indexes read the latest-holdings.csv of iShares' US funds."""
+    from tidyfinance.utilities import list_supported_indexes
+
+    us = [
+        "S&P 500",
+        "S&P 100",
+        "Russell 1000",
+        "Russell 2000",
+        "Russell 3000",
+        "S&P SmallCap 600",
+        "MSCI World",
+        "MSCI Emerging Markets",
+        "MSCI ACWI",
+    ]
+    urls = list_supported_indexes().filter(pl.col("index").is_in(us))
+    assert urls.height == len(us)
+    assert all(
+        url.startswith("https://www.ishares.com/us/products/")
+        and url.endswith("/latest-holdings.csv")
+        for url in urls["url"]
+    )

@@ -378,7 +378,10 @@ def test_filter_options_without_timing_default_to_formation_screens():
 
 def test_formation_screens_report_removed_holding_month_rows():
     """Test formation screens report removed holding-month rows."""
-    with pytest.warns(UserWarning) as record:
+    with (
+        pytest.warns(UserWarning, match="formation month 7"),
+        pytest.warns(UserWarning, match="removed 1 observation"),
+    ):
         filter_sorting_data(
             timing_panel(),
             filter_options=filter_options(min_stock_price=5),

@@ -150,6 +150,18 @@ def test_download_data_legacy_domain_alias_warns():
     assert result == "sentinel"
 
 
+def test_unknown_tidy_finance_dataset_lists_risk_free():
+    """An unknown 'Tidy Finance' dataset names all datasets of the
+    domain, including 'risk_free', and how to get daily rates."""
+    with pytest.raises(ValueError) as err:
+        download_data("Tidy Finance", "risk_free_monthly")
+    message = str(err.value)
+    assert "Unsupported 'Tidy Finance' dataset: 'risk_free_monthly'" in message
+    assert "'risk_free'" in message
+    assert "'factor_library'" in message
+    assert "frequency='daily'" in message
+
+
 if __name__ == "__main__":
     # Run all tests
     pytest.main([__file__])
