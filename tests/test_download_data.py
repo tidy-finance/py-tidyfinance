@@ -162,6 +162,23 @@ def test_unknown_tidy_finance_dataset_lists_risk_free():
     assert "frequency='daily'" in message
 
 
+def test_download_data_forwards_the_dataset_to_epu():
+    captured = []
+
+    def fake(dataset, **kwargs):
+        captured.append(dataset)
+        return pl.DataFrame({"ok": [True]})
+
+    with patch("tidyfinance.download.download_data_epu", side_effect=fake):
+        # A missing dataset defaults to 'epu_monthly'.
+        download_data("Economic Policy Uncertainty")
+        download_data(
+            "Economic Policy Uncertainty", "epu_three_component_monthly"
+        )
+
+    assert captured == ["epu_monthly", "epu_three_component_monthly"]
+
+
 if __name__ == "__main__":
     # Run all tests
     pytest.main([__file__])

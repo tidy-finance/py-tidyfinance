@@ -3174,6 +3174,212 @@ def download_data_jkp(
     return processed_data
 
 
+# %% Economic Policy Uncertainty
+
+_EPU_URL = (
+    "https://www.policyuncertainty.com/media/US_Policy_Uncertainty_Data.xlsx"
+)
+
+_EPU_SHEETS = {
+    "epu_monthly": "Main News Index",
+    "epu_three_component_monthly": "Legacy Three Component EPU",
+}
+
+_EPU_COLUMNS = {
+    "epu_monthly": {"epu": "News_Based_Policy_Uncert_Index"},
+    "epu_three_component_monthly": {
+        "epu": "Three_Component_Index",
+        "epu_news": "News_Based_Policy_Uncert_Index",
+        "fed_state_local_exp_disagreement": "FedStateLocal_Ex_disagreement",
+        "cpi_disagreement": "CPI_disagreement",
+        "tax_expiration": "Tax_expiration",
+    },
+}
+
+
+def _read_epu_file(url: str, sheet: str) -> pl.DataFrame:
+    """
+    Download and read a sheet of the Economic Policy Uncertainty file.
+
+    Parameters
+    ----------
+    url : str
+        The URL of the Excel file.
+    sheet : str
+        The name of the sheet to read.
+
+    Returns
+    -------
+    pl.DataFrame
+        The sheet with all columns as strings.
+    """
+    for attempt in range(3):
+        response = requests.get(url, impersonate="chrome", timeout=60)
+        # Retry transient errors (too many requests, unavailable).
+        if response.status_code not in (429, 503) or attempt == 2:
+            break
+        time.sleep(2**attempt)
+    response.raise_for_status()
+    return pl.read_excel(
+        io.BytesIO(response.content),
+        sheet_name=sheet,
+        infer_schema_length=0,
+    )
+
+
+def download_data_epu(
+    dataset: str = "epu_monthly",
+    start_date: str = None,
+    end_date: str = None,
+    url: str = _EPU_URL,
+) -> pl.DataFrame:
+    """
+    Download and process the Economic Policy Uncertainty index.
+
+    Downloads and processes the monthly US Economic Policy Uncertainty
+    (EPU) index of Baker, Bloom, and Davis (2016) from
+    `the website of the authors
+    <https://www.policyuncertainty.com/us_monthly.html>`_. The function
+    reads the source Excel file, builds a date at the beginning of each
+    month, renames the columns to the package conventions, sorts the
+    data by date, and optionally filters it based on a provided date
+    range.
+
+    The news-based index counts the articles in ten large US
+    newspapers that contain terms on the economy, policy, and
+    uncertainty. It is normalized to a mean of about 100 from 1985 to
+    2009. The source is an Excel file, so the function requires the
+    optional 'fastexcel' package ('pip install tidyfinance[excel]').
+
+    Parameters
+    ----------
+    dataset : str, default 'epu_monthly'
+        The dataset to download: 'epu_monthly', the news-based index
+        from 1900 (sheet 'Main News Index'), or
+        'epu_three_component_monthly', the legacy three-component index
+        from 1985 and its components (sheet 'Legacy Three Component
+        EPU').
+    start_date : str, optional
+        A character string or date in 'YYYY-MM-DD' format specifying
+        the start date for the data. If not provided, the full dataset
+        is returned.
+    end_date : str, optional
+        A character string or date in 'YYYY-MM-DD' format specifying
+        the end date for the data. If not provided, the full dataset
+        is returned.
+    url : str, optional
+        The URL of the Excel file with the EPU data.
+
+    Returns
+    -------
+    pl.DataFrame
+        A data frame sorted by 'date' (the beginning of the month). For
+        'epu_monthly', it has one more column, 'epu' (the news-based
+        index, 'News_Based_Policy_Uncert_Index'). For
+        'epu_three_component_monthly', it has the columns 'epu' (the
+        three-component index, 'Three_Component_Index'), 'epu_news'
+        (its news-based component), 'fed_state_local_exp_disagreement'
+        (disagreement among forecasters about federal, state, and local
+        government purchases), 'cpi_disagreement' (disagreement about
+        inflation), and 'tax_expiration' (the dollar value of expiring
+        tax provisions). The data is filtered by the specified date
+        range if 'start_date' and 'end_date' are provided.
+
+    Raises
+    ------
+    ValueError
+        If 'dataset' is not supported, or if the Excel file lacks a
+        required column.
+    ImportError
+        If the optional 'fastexcel' package is not installed.
+
+    References
+    ----------
+    Baker, S. R., Bloom, N., and Davis, S. J. (2016). Measuring economic
+    policy uncertainty. Quarterly Journal of Economics, 131(4),
+    1593-1636. https://doi.org/10.1093/qje/qjw024
+
+    Examples
+    --------
+    ```python
+    from tidyfinance import download_data_epu
+    download_data_epu(start_date='2020-01-01', end_date='2020-12-31')
+    download_data_epu('epu_three_component_monthly')
+    ```
+    """
+    if not isinstance(dataset, str) or dataset not in _EPU_SHEETS:
+        raise ValueError(
+            "'dataset' must be one of "
+            f"{', '.join(repr(d) for d in _EPU_SHEETS)}."
+        )
+
+    _check_excel_reader("the Economic Policy Uncertainty Excel file")
+
+    start_date, end_date = _validate_dates(start_date, end_date)
+
+    try:
+        raw_data = _read_epu_file(url, _EPU_SHEETS[dataset])
+    except Exception:
+        raw_data = pl.DataFrame()
+
+    if raw_data.is_empty():
+        warnings.warn(
+            "Returning an empty dataset due to download failure.",
+            UserWarning,
+            stacklevel=2,
+        )
+        return raw_data
+
+    value_columns = _EPU_COLUMNS[dataset]
+    missing_columns = [
+        col
+        for col in ["Year", "Month", *value_columns.values()]
+        if col not in raw_data.columns
+    ]
+    if missing_columns:
+        raise ValueError(
+            "The Economic Policy Uncertainty data has an unexpected "
+            f"layout. Missing columns: {missing_columns}."
+        )
+
+    # The last row of each sheet is a source note without a month.
+    processed_data = (
+        raw_data.filter(pl.col("Month").is_not_null())
+        .select(
+            pl.date(
+                pl.col("Year").cast(pl.Float64).cast(pl.Int32),
+                pl.col("Month").cast(pl.Float64).cast(pl.Int8),
+                1,
+            ).alias("date"),
+            *[
+                pl.col(source).cast(pl.Float64).alias(name)
+                for name, source in value_columns.items()
+            ],
+        )
+        .sort("date")
+    )
+
+    if start_date and end_date:
+        filtered_data = processed_data.filter(
+            pl.col("date").is_between(start_date, end_date)
+        )
+
+        if filtered_data.is_empty():
+            available_start = processed_data.get_column("date").min()
+            available_end = processed_data.get_column("date").max()
+            warnings.warn(
+                "The requested date range lies outside the available "
+                "Economic Policy Uncertainty data. Available data range: "
+                f"{available_start} to {available_end}.",
+                UserWarning,
+                stacklevel=2,
+            )
+
+        processed_data = filtered_data
+
+    return processed_data
+
+
 # %% Damodaran
 
 _DAMODARAN_URL = "https://pages.stern.nyu.edu/~adamodar/pc/"
@@ -3223,8 +3429,14 @@ _DAMODARAN_WACC_OUTPUT = [
 ]
 
 
-def _check_excel_reader() -> None:
+def _check_excel_reader(files: str) -> None:
     """Raise an ImportError if the optional Excel reader is missing.
+
+    Parameters
+    ----------
+    files : str
+        The files to read, named in the message, e.g. "Damodaran's
+        Excel files".
 
     Raises
     ------
@@ -3236,9 +3448,8 @@ def _check_excel_reader() -> None:
         import fastexcel  # noqa: F401
     except ImportError as e:
         raise ImportError(
-            "Reading Damodaran's Excel files requires the optional "
-            "'fastexcel' package. Install it via "
-            "'pip install tidyfinance[excel]'."
+            f"Reading {files} requires the optional 'fastexcel' package. "
+            "Install it via 'pip install tidyfinance[excel]'."
         ) from e
 
 
@@ -3523,7 +3734,7 @@ def download_data_damodaran(
     )
     ```
     """
-    _check_excel_reader()
+    _check_excel_reader("Damodaran's Excel files")
 
     if not isinstance(dataset, str) or dataset != "wacc":
         raise ValueError(

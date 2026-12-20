@@ -7,6 +7,7 @@ import polars as pl
 from .download_open_source import (
     download_data_constituents,
     download_data_damodaran,
+    download_data_epu,
     download_data_factors_ff,
     download_data_factors_q,
     download_data_fred,
@@ -58,8 +59,8 @@ def download_data(
         'Fama-French', 'Global Q', 'Goyal-Welch', 'WRDS', 'Pseudo Data',
         'Index Constituents', 'FRED', 'Stock Prices',
         'Open Source Asset Pricing', 'Global Factor Data',
-        'Pastor-Stambaugh', 'Stambaugh-Yuan', 'Damodaran',
-        'Tidy Finance'. The
+        'Pastor-Stambaugh', 'Stambaugh-Yuan',
+        'Economic Policy Uncertainty', 'Damodaran', 'Tidy Finance'. The
         previous short names (e.g. 'famafrench', 'wrds', 'pseudo') are
         still accepted but deprecated and will be removed in a future
         release.
@@ -242,6 +243,13 @@ def download_data(
     elif domain == "Stambaugh-Yuan":
         processed_data = download_data_stambaugh_yuan(
             dataset=dataset if dataset is not None else "monthly",
+            start_date=start_date,
+            end_date=end_date,
+            **kwargs,
+        )
+    elif domain == "Economic Policy Uncertainty":
+        processed_data = download_data_epu(
+            dataset=dataset if dataset is not None else "epu_monthly",
             start_date=start_date,
             end_date=end_date,
             **kwargs,

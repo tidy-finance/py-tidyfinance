@@ -2091,6 +2091,18 @@ _OTHER_DATASETS = [
         "domain": "Stambaugh-Yuan",
     },
     {
+        "type": "epu_monthly",
+        "dataset_name": "Economic Policy Uncertainty Index (Monthly)",
+        "domain": "Economic Policy Uncertainty",
+    },
+    {
+        "type": "epu_three_component_monthly",
+        "dataset_name": (
+            "Economic Policy Uncertainty Three-Component Index (Monthly)"
+        ),
+        "domain": "Economic Policy Uncertainty",
+    },
+    {
         "type": "wacc",
         "dataset_name": "Cost of Capital by Industry",
         "domain": "Damodaran",
@@ -2256,6 +2268,7 @@ _SUPPORTED_DOMAINS: tuple[str, ...] = (
     "Global Factor Data",
     "Pastor-Stambaugh",
     "Stambaugh-Yuan",
+    "Economic Policy Uncertainty",
     "Damodaran",
     "Tidy Finance",
 )
