@@ -39,10 +39,6 @@ def test_download_errors_can_return_none():
             return_value=_supported_indexes_df(),
         ),
         patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
-        ),
-        patch(
             "tidyfinance.download_open_source.requests.get",
             side_effect=Exception("network error"),
         ),
@@ -59,10 +55,6 @@ def test_non_200_responses_fail():
         patch(
             "tidyfinance.download_open_source.list_supported_indexes",
             return_value=_supported_indexes_df(),
-        ),
-        patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
         ),
         patch(
             "tidyfinance.download_open_source.requests.get",
@@ -93,10 +85,6 @@ def test_german_csv_layout_is_parsed_and_cleaned():
         patch(
             "tidyfinance.download_open_source.list_supported_indexes",
             return_value=_supported_indexes_df("DAX"),
-        ),
-        patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
         ),
         patch(
             "tidyfinance.download_open_source.requests.get",
@@ -165,10 +153,6 @@ def test_asset_class_layout_covers_exchanges_and_symbol_rules():
             return_value=_supported_indexes_df("MSCI World"),
         ),
         patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
-        ),
-        patch(
             "tidyfinance.download_open_source.requests.get",
             return_value=response_mock,
         ),
@@ -226,10 +210,6 @@ def test_download_request_pipeline_is_executed():
             ),
         ),
         patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="test-agent",
-        ),
-        patch(
             "tidyfinance.download_open_source.requests.get",
             return_value=response_mock,
         ) as mock_get,
@@ -258,10 +238,6 @@ def test_header_row_is_detected_after_preamble():
         patch(
             "tidyfinance.download_open_source.list_supported_indexes",
             return_value=_supported_indexes_df("DAX"),
-        ),
-        patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
         ),
         patch(
             "tidyfinance.download_open_source.requests.get",
@@ -370,10 +346,6 @@ def test_failed_download_points_to_path_fallback():
             return_value=_supported_indexes_df(),
         ),
         patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
-        ),
-        patch(
             "tidyfinance.download_open_source.requests.get",
             return_value=response_mock,
         ),
@@ -402,10 +374,6 @@ def test_web_page_instead_of_csv_fails_clearly():
         patch(
             "tidyfinance.download_open_source.list_supported_indexes",
             return_value=_supported_indexes_df("DAX"),
-        ),
-        patch(
-            "tidyfinance.download_open_source._get_random_user_agent",
-            return_value="ua",
         ),
         patch(
             "tidyfinance.download_open_source.requests.get",
