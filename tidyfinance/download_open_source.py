@@ -3174,6 +3174,210 @@ def download_data_jkp(
     return processed_data
 
 
+# %% Baker-Wurgler
+
+_BAKER_WURGLER_URL = "https://pages.stern.nyu.edu/~jwurgler/data/SENTIMENT.xlsx"
+
+# Source columns (lower case) and their names in the result.
+_BAKER_WURGLER_COLUMNS = {
+    "sent": "sentiment",
+    "sent_orth": "sentiment_orth",
+    "pdnd": "pdnd",
+    "ripo": "ripo",
+    "nipo": "nipo",
+    "cefd": "cefd",
+    "s": "s",
+    "indpro": "indpro",
+    "consdur": "consdur",
+    "consnon": "consnon",
+    "consserv": "consserv",
+    "recess": "recess",
+    "employ": "employ",
+    "cpi": "cpi",
+}
+
+
+def _read_baker_wurgler_file(url: str) -> pl.DataFrame:
+    """
+    Download and read the sheet 'DATA' of the Baker-Wurgler file.
+
+    Parameters
+    ----------
+    url : str
+        The URL of the Excel file.
+
+    Returns
+    -------
+    pl.DataFrame
+        The sheet with all columns as strings.
+    """
+    for attempt in range(3):
+        response = requests.get(url, impersonate="chrome", timeout=60)
+        # Retry transient errors (too many requests, unavailable).
+        if response.status_code not in (429, 503) or attempt == 2:
+            break
+        time.sleep(2**attempt)
+    response.raise_for_status()
+    return pl.read_excel(
+        io.BytesIO(response.content),
+        sheet_name="DATA",
+        infer_schema_length=0,
+    )
+
+
+def download_data_baker_wurgler(
+    dataset: str = "sentiment_monthly",
+    start_date: str = None,
+    end_date: str = None,
+    url: str = _BAKER_WURGLER_URL,
+) -> pl.DataFrame:
+    """
+    Download and process the Baker-Wurgler investor sentiment index.
+
+    Downloads and processes the monthly investor sentiment index of
+    Baker and Wurgler (2006, 2007) from
+    `Jeffrey Wurgler's website <https://pages.stern.nyu.edu/~jwurgler/>`_.
+    The function reads the 'DATA' sheet of the source Excel file, aligns
+    the date to the beginning of the month, renames the columns to the
+    package conventions, and optionally filters the data based on a
+    provided date range.
+
+    The source is an Excel file, so the function requires the optional
+    'fastexcel' package ('pip install tidyfinance[excel]'). The
+    sentiment index is now based on five proxies: NYSE turnover, one of
+    the six original proxies, has been dropped. The authors advise
+    against using the series to measure changes in sentiment, as they
+    are low-frequency level indicators.
+
+    Parameters
+    ----------
+    dataset : str, default 'sentiment_monthly'
+        The dataset to download. Currently only 'sentiment_monthly'.
+    start_date : str, optional
+        A character string or date in 'YYYY-MM-DD' format specifying
+        the start date for the data. If not provided, the full dataset
+        is returned.
+    end_date : str, optional
+        A character string or date in 'YYYY-MM-DD' format specifying
+        the end date for the data. If not provided, the full dataset
+        is returned.
+    url : str, optional
+        The URL of the Excel file with the sentiment data.
+
+    Returns
+    -------
+    pl.DataFrame
+        A data frame with the columns 'date' (aligned to the beginning
+        of the month), 'sentiment' (the sentiment index, 'SENT'),
+        'sentiment_orth' (the sentiment index based on proxies
+        orthogonalized with respect to macroeconomic indicators,
+        'SENT_ORTH'), the sentiment proxies 'pdnd' (dividend premium),
+        'ripo' (first-day IPO returns), 'nipo' (IPO volume), 'cefd'
+        (closed-end fund discount), and 's' (equity share in new
+        issues), and the macroeconomic indicators 'indpro' (industrial
+        production), 'consdur', 'consnon', and 'consserv' (nominal
+        durables, nondurables, and services consumption), 'recess'
+        (NBER recession indicator), 'employ' (employment), and 'cpi'
+        (consumer price index). Values are as of the end of the month
+        and missing where the source has no data. The data is filtered
+        by the specified date range if 'start_date' and 'end_date' are
+        provided.
+
+    Raises
+    ------
+    ValueError
+        If 'dataset' is not supported, or if the Excel file lacks a
+        required column.
+    ImportError
+        If the optional 'fastexcel' package is not installed.
+
+    References
+    ----------
+    Baker, M., and Wurgler, J. (2006). Investor sentiment and the
+    cross-section of stock returns. Journal of Finance, 61(4),
+    1645-1680. https://doi.org/10.1111/j.1540-6261.2006.00885.x
+
+    Baker, M., and Wurgler, J. (2007). Investor sentiment in the stock
+    market. Journal of Economic Perspectives, 21(2), 129-152.
+    https://doi.org/10.1257/jep.21.2.129
+
+    Examples
+    --------
+    ```python
+    from tidyfinance import download_data_baker_wurgler
+    download_data_baker_wurgler(
+        start_date='2020-01-01', end_date='2020-12-31'
+    )
+    ```
+    """
+    if dataset != "sentiment_monthly":
+        raise ValueError("'dataset' must be 'sentiment_monthly'.")
+
+    _check_excel_reader("the Baker-Wurgler Excel file")
+
+    start_date, end_date = _validate_dates(start_date, end_date)
+
+    try:
+        raw_data = _read_baker_wurgler_file(url)
+    except Exception:
+        raw_data = pl.DataFrame()
+
+    if raw_data.is_empty():
+        warnings.warn(
+            "Returning an empty dataset due to download failure.",
+            UserWarning,
+            stacklevel=2,
+        )
+        return raw_data
+
+    # Match the source columns case-insensitively, as their
+    # capitalization differs (e.g. 'SENT' and 'pdnd').
+    raw_data = raw_data.rename({col: col.lower() for col in raw_data.columns})
+    missing_columns = [
+        col
+        for col in ["yearmo", *_BAKER_WURGLER_COLUMNS]
+        if col not in raw_data.columns
+    ]
+    if missing_columns:
+        raise ValueError(
+            "The Baker-Wurgler data has an unexpected layout. Missing "
+            f"columns: {missing_columns}."
+        )
+
+    processed_data = raw_data.filter(pl.col("yearmo").is_not_null()).select(
+        pl.col("yearmo")
+        .cast(pl.Float64)
+        .cast(pl.Int64)
+        .cast(pl.String)
+        .str.to_date("%Y%m")
+        .alias("date"),
+        *[
+            pl.col(source).cast(pl.Float64, strict=False).alias(name)
+            for source, name in _BAKER_WURGLER_COLUMNS.items()
+        ],
+    )
+
+    if start_date and end_date:
+        filtered_data = processed_data.filter(
+            pl.col("date").is_between(start_date, end_date)
+        )
+
+        if filtered_data.is_empty():
+            available_start = processed_data.get_column("date").min()
+            available_end = processed_data.get_column("date").max()
+            warnings.warn(
+                "The requested date range lies outside the available "
+                "Baker-Wurgler data. Available data range: "
+                f"{available_start} to {available_end}.",
+                UserWarning,
+                stacklevel=2,
+            )
+
+        processed_data = filtered_data
+
+    return processed_data
+
+
 # %% Economic Policy Uncertainty
 
 _EPU_URL = (

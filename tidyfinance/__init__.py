@@ -85,6 +85,7 @@ _BACKEND_WRAPPED = (
     "filter_sorting_data",
     "implement_portfolio_sort",
     "download_data",
+    "download_data_baker_wurgler",
     "download_data_constituents",
     "download_data_damodaran",
     "download_data_epu",
