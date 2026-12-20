@@ -14,6 +14,7 @@ from .download_open_source import (
     download_data_fred,
     download_data_fred_md,
     download_data_jkp,
+    download_data_ludvigson,
     download_data_macro_predictors,
     download_data_osap,
     download_data_pastor_stambaugh,
@@ -61,7 +62,8 @@ def download_data(
         'Index Constituents', 'FRED', 'Stock Prices',
         'Open Source Asset Pricing', 'Global Factor Data',
         'Pastor-Stambaugh', 'Stambaugh-Yuan', 'Baker-Wurgler',
-        'Economic Policy Uncertainty', 'Damodaran', 'Tidy Finance'. The
+        'Economic Policy Uncertainty', 'Ludvigson', 'Damodaran',
+        'Tidy Finance'. The
         previous short names (e.g. 'famafrench', 'wrds', 'pseudo') are
         still accepted but deprecated and will be removed in a future
         release.
@@ -103,7 +105,9 @@ def download_data(
         or 'signed_predictors', 'release' selects the data release on
         Hugging Face, 'signals' selects factors or predictors, and
         'sheet_id' downloads long-short returns from Google Drive
-        instead; see 'download_data_osap'. If 'domain' is 'WRDS'
+        instead; see 'download_data_osap'. If 'domain' is 'Ludvigson',
+        'horizon' selects the forecast horizon of 1, 3, or 12 months;
+        see 'download_data_ludvigson'. If 'domain' is 'WRDS'
         or 'Pseudo Data', 'quiet=True' suppresses the messages about the
         WRDS connection and the download progress, or the pseudo-data
         notice.
@@ -258,6 +262,13 @@ def download_data(
     elif domain == "Economic Policy Uncertainty":
         processed_data = download_data_epu(
             dataset=dataset if dataset is not None else "epu_monthly",
+            start_date=start_date,
+            end_date=end_date,
+            **kwargs,
+        )
+    elif domain == "Ludvigson":
+        processed_data = download_data_ludvigson(
+            dataset=dataset if dataset is not None else "uncertainty_monthly",
             start_date=start_date,
             end_date=end_date,
             **kwargs,

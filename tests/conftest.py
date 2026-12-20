@@ -1,5 +1,6 @@
 """Shared fixtures for the tests."""
 
+import datetime as dt
 import io
 import zipfile
 from xml.sax.saxutils import escape
@@ -14,11 +15,17 @@ _XLSX_RELS = (
 
 def _xlsx(sheets):
     """Build an .xlsx workbook from {sheet name: rows}: numbers become
-    numeric cells, strings text cells, and None empty cells."""
+    numeric cells, strings text cells, dates date cells, and None empty
+    cells."""
 
     def cell(value, ref):
         if value is None:
             return ""
+        if isinstance(value, dt.date):
+            # Excel stores a date as days since 1899-12-30, formatted
+            # with the built-in date format of style 1.
+            serial = (value - dt.date(1899, 12, 30)).days
+            return f'<c r="{ref}" s="1"><v>{serial}</v></c>'
         if isinstance(value, str):
             return (
                 f'<c r="{ref}" t="inlineStr"><is><t>{escape(value)}</t>'
@@ -50,6 +57,8 @@ def _xlsx(sheets):
             '<Default Extension="xml" ContentType="application/xml"/>'
             '<Override PartName="/xl/workbook.xml" '
             f'ContentType="{_XLSX_TYPES}.sheet.main+xml"/>'
+            '<Override PartName="/xl/styles.xml" '
+            f'ContentType="{_XLSX_TYPES}.styles+xml"/>'
             + "".join(
                 f'<Override PartName="/xl/worksheets/sheet{i}.xml" '
                 f'ContentType="{_XLSX_TYPES}.worksheet+xml"/>'
@@ -83,7 +92,20 @@ def _xlsx(sheets):
                 f'Target="worksheets/sheet{i}.xml"/>'
                 for i in ids
             )
-            + "</Relationships>",
+            + f'<Relationship Id="rIdStyles" Type="{_XLSX_RELS}/styles" '
+            'Target="styles.xml"/></Relationships>',
+        )
+        z.writestr(
+            "xl/styles.xml",
+            '<styleSheet xmlns="http://schemas.openxmlformats.org/'
+            'spreadsheetml/2006/main">'
+            '<fonts count="1"><font/></fonts>'
+            '<fills count="1"><fill/></fills>'
+            '<borders count="1"><border/></borders>'
+            '<cellStyleXfs count="1"><xf/></cellStyleXfs>'
+            '<cellXfs count="2"><xf/>'
+            '<xf numFmtId="14" applyNumberFormat="1"/></cellXfs>'
+            "</styleSheet>",
         )
         for i, name in zip(ids, names):
             z.writestr(

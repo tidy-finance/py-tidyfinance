@@ -42,9 +42,9 @@ pandas = ["pandas>=2.2.0"]
 # scrapes the Kenneth French data library page and degrades with a clear
 # ImportError when lxml is absent.
 scraping = ["lxml>=5.3.1"]
-# Only needed by the Damodaran, Baker-Wurgler, and Economic Policy
-# Uncertainty downloads, which read Excel workbooks through
-# polars.read_excel (engine: fastexcel) and raise a clear
+# Only needed by the Damodaran, Baker-Wurgler, Economic Policy
+# Uncertainty, and Ludvigson downloads, which read Excel workbooks
+# through polars.read_excel (engine: fastexcel) and raise a clear
 # ImportError pointing at 'pip install tidyfinance[excel]' without it.
 excel = ["fastexcel>=0.11.0"]
 

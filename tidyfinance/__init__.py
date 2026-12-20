@@ -95,6 +95,7 @@ _BACKEND_WRAPPED = (
     "download_data_fred_md",
     "download_data_huggingface",
     "download_data_jkp",
+    "download_data_ludvigson",
     "download_data_macro_predictors",
     "download_data_osap",
     "download_data_pastor_stambaugh",
