@@ -1335,6 +1335,43 @@ def test_read_parquet_url_propagates_parquet_read_errors():
         tfhf._read_parquet_url("https://example.com/bad.parquet")
 
 
+def test_read_parquet_url_retries_after_the_rate_limit_resets():
+    fixture = pl.DataFrame({"risk_free": [0.001]})
+    limited = _response(429, headers={"RateLimit": '"resolvers";r=0;t=41'})
+    ok = _response(200, content=_parquet_bytes(fixture))
+    with (
+        patch.object(tfhf.requests, "get", side_effect=[limited, ok]) as get,
+        patch.object(tfhf, "_wait_for_rate_limit") as wait,
+    ):
+        result = tfhf._read_parquet_url("https://example.com/data.parquet")
+    assert result["risk_free"].to_list() == [0.001]
+    assert get.call_count == 2
+    wait.assert_called_once_with(42)
+
+
+def test_read_parquet_url_aborts_after_three_rate_limited_attempts():
+    limited = _response(429, headers={"RateLimit": '"resolvers";r=0;t=7'})
+    with (
+        patch.object(tfhf.requests, "get", return_value=limited) as get,
+        patch.object(tfhf, "_wait_for_rate_limit") as wait,
+        pytest.raises(RuntimeError),
+    ):
+        tfhf._read_parquet_url("https://example.com/data.parquet")
+    assert get.call_count == 3
+    assert wait.call_count == 2
+
+
+def test_read_parquet_url_does_not_retry_other_errors():
+    with (
+        patch.object(tfhf.requests, "get", return_value=_response(503)) as get,
+        patch.object(tfhf, "_wait_for_rate_limit") as wait,
+        pytest.raises(RuntimeError),
+    ):
+        tfhf._read_parquet_url("https://example.com/data.parquet")
+    assert get.call_count == 1
+    wait.assert_not_called()
+
+
 if __name__ == "__main__":
     # Run all tests
     pytest.main([__file__])
