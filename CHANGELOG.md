@@ -169,7 +169,7 @@
 - **Fixed (only one date):** downloads that need a closed date range (`"Stock Prices"`, `download_data_pseudo_crsp()`, `download_data_pseudo_compustat()`, and `download_data("Pseudo Data", ...)`) now raise `ValueError: Give both start_date and end_date, such as start_date="2024-01-01" and end_date="2024-12-31", or neither to get the default range.` when only one of `start_date` and `end_date` is given. Before, they failed with an internal `TypeError` or `AttributeError`. Downloads without a default range still accept a single date. This fixes [#92](https://github.com/tidy-finance/py-tidyfinance/issues/92).
 - **Dependencies (lock file):** `uv.lock` updates `anyio` (4.14.2), `soupsieve`, and `tornado` (6.6.1) to resolve the open Dependabot security alerts. All three are transitive dependencies of the test and documentation environments; installing the package resolves its dependencies independently of the lock file.
 
-## Unreleased
+## v1.1.0 (2026-12-20)
 
 - **Changed (OSAP source):** `download_data_osap()` downloads from the Open Source Asset Pricing dataset on Hugging Face (`OpenSourceAP/CrossSection`) by default instead of Google Drive. The default is the October 2026 release (v2.1.0), which uses CRSP v2 and revised predictors. `sheet_id` now defaults to `None`; passing a Google Drive file ID still downloads long-short returns from Google Drive (#89).
 - **Added (`release`):** `download_data_osap(release=...)` selects a data release on Hugging Face: `"2026.10"` (the default), `"2025.10"`, `"2024.10"`, `"2024.08"`, `"2023.08"`, `"2022.04"`, `"2022.03"`, `"2021.04"`, or `"2021.03"`. It cannot be combined with `sheet_id`.
