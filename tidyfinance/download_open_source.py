@@ -864,6 +864,156 @@ def download_data_macro_predictors(
     return raw_data
 
 
+# Indexes whose holdings all trade on one exchange, which iShares'
+# fund documents do not state.
+_WORKBOOK_INDEX_EXCHANGES = {
+    "DAX": "Xetra",
+    "MDAX": "Xetra",
+    "TecDAX": "Xetra",
+    "FTSE 100": "London Stock Exchange",
+    "Nikkei 225": "Tokyo Stock Exchange",
+    "Nasdaq 100": "NASDAQ",
+}
+
+# Currencies with a single main exchange in Europe.
+_WORKBOOK_CURRENCY_EXCHANGES = {
+    "GBP": "London Stock Exchange",
+    "CHF": "SIX Swiss Exchange",
+    "SEK": "Stockholm Stock Exchange",
+    "NOK": "Oslo Stock Exchange",
+    "DKK": "Nasdaq Copenhagen",
+    "PLN": "Warsaw Stock Exchange",
+}
+
+
+def _read_spreadsheetml_rows(text: str, sheet: str) -> list:
+    """
+    Read the rows of a sheet of an Excel 2003 XML workbook.
+
+    Parses the rows with regular expressions instead of an XML parser,
+    as iShares does not escape all ampersands in its workbooks.
+
+    Parameters
+    ----------
+    text : str
+        The workbook as text.
+    sheet : str
+        The name of the sheet.
+
+    Returns
+    -------
+    list of list of str
+        One list of cell values per row, or an empty list if the sheet
+        does not exist.
+    """
+    worksheet = re.search(
+        rf'<ss:Worksheet ss:Name="{re.escape(sheet)}".*?</ss:Worksheet>',
+        text,
+        flags=re.DOTALL,
+    )
+    if worksheet is None:
+        return []
+
+    # '&amp;' comes last, so '&amp;lt;' becomes '&lt;' and not '<'.
+    entities = {
+        "&lt;": "<",
+        "&gt;": ">",
+        "&quot;": '"',
+        "&apos;": "'",
+        "&amp;": "&",
+    }
+    rows = []
+    for row in re.findall(
+        r"<ss:Row[^>]*>.*?</ss:Row>", worksheet.group(0), flags=re.DOTALL
+    ):
+        values = []
+        for cell in re.findall(
+            r"<ss:Cell[^>]*>.*?</ss:Cell>|<ss:Cell[^>]*/>",
+            row,
+            flags=re.DOTALL,
+        ):
+            data = re.search(
+                r"<ss:Data[^>]*>(.*?)</ss:Data>", cell, flags=re.DOTALL
+            )
+            value = data.group(1) if data else ""
+            for entity, character in entities.items():
+                value = value.replace(entity, character)
+            values.append(value.strip())
+        rows.append(values)
+    return rows
+
+
+def _read_ishares_workbook(text: str, index: str = None) -> pl.DataFrame:
+    """
+    Read the holdings of an iShares fund workbook.
+
+    Reads the sheet 'Positionen' of the Excel 2003 XML workbook that
+    iShares serves for its European funds. The workbook has no location
+    or exchange of the holdings. For indexes listed on one exchange,
+    the exchange is set from 'index'; otherwise it is derived from the
+    currency where the currency has a single main exchange in Europe.
+
+    Parameters
+    ----------
+    text : str
+        The workbook as text.
+    index : str, optional
+        The name of the index.
+
+    Returns
+    -------
+    pl.DataFrame
+        The equity holdings with the columns 'symbol', 'name',
+        'location', 'exchange', and '.currency'.
+
+    Raises
+    ------
+    ValueError
+        If the sheet has no header row with 'Emittententicker'.
+    """
+    rows = _read_spreadsheetml_rows(text, "Positionen")
+    header = next(
+        (i for i, row in enumerate(rows) if "Emittententicker" in row), None
+    )
+    if header is None:
+        raise ValueError("Unknown column format in downloaded data.")
+
+    columns = rows[header]
+    body = [row for row in rows[header + 1 :] if len(row) == len(columns)]
+    holdings = pl.DataFrame(
+        body, schema={col: pl.String for col in columns}, orient="row"
+    )
+
+    # Some funds also hold other funds with asset class 'Aktien'; only
+    # the type, where given, tells them apart.
+    holdings = holdings.filter(pl.col("Anlageklasse") == "Aktien")
+    if "Art" in columns:
+        holdings = holdings.filter(pl.col("Art") == "EQUITY")
+
+    currency = holdings["Marktwährung"].to_list()
+    if index in _WORKBOOK_INDEX_EXCHANGES:
+        exchange = [_WORKBOOK_INDEX_EXCHANGES[index]] * len(currency)
+    else:
+        exchange = [_WORKBOOK_CURRENCY_EXCHANGES.get(c) for c in currency]
+
+    return pl.DataFrame(
+        {
+            "symbol": holdings["Emittententicker"],
+            "name": holdings["Name"],
+            "location": [None] * len(currency),
+            "exchange": exchange,
+            ".currency": currency,
+        },
+        schema={
+            "symbol": pl.String,
+            "name": pl.String,
+            "location": pl.String,
+            "exchange": pl.String,
+            ".currency": pl.String,
+        },
+    )
+
+
 def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
     """
     Download constituent data for a given stock index.
@@ -883,8 +1033,9 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
         data. Must be one of the supported indexes listed by
         'list_supported_indexes'. Optional when 'path' is given.
     path : str or os.PathLike, optional
-        Path to a local iShares or BlackRock holdings CSV, as saved from
-        the fund's web page, to read instead of downloading. 'index' is
+        Path to a local iShares or BlackRock holdings CSV or iShares
+        fund document (an Excel 2003 XML workbook), as saved from the
+        fund's web page, to read instead of downloading. 'index' is
         optional in this case; when given, rows whose name contains the
         index name are dropped.
 
@@ -895,10 +1046,17 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
 
         - 'symbol': the ticker symbol of the equity constituent.
         - 'name': the name of the equity constituent.
-        - 'location': the location where the company is based.
-        - 'exchange': the exchange where the equity is traded.
+        - 'location': the location where the company is based. Missing
+          for the European iShares funds, whose fund documents do not
+          state it.
+        - 'exchange': the exchange where the equity is traded. For the
+          European iShares funds, it is set from the index for indexes
+          listed on one exchange and otherwise derived from the
+          currency; it is missing where the currency, such as EUR, does
+          not point to one exchange.
         - 'currency': the currency in which the equity is traded,
-          derived from the exchange.
+          derived from the exchange or, for the European iShares funds,
+          as stated in the fund document.
 
         The data frame is filtered to exclude non-equity entries,
         blacklisted symbols, empty names, entries containing 'CASH',
@@ -963,45 +1121,52 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
             )
         raise ValueError(f"{path} is a web page, not a holdings CSV.")
 
-    # Find the header row instead of skipping a fixed number of rows.
-    lines = text.splitlines()
-    start = next(
-        (
-            i
-            for i, line in enumerate(lines)
-            if "Anlageklasse" in line or "Asset Class" in line
-        ),
-        None,
-    )
-    if start is None:
-        raise ValueError("Unknown column format in downloaded data.")
-
-    df = pl.read_csv(
-        "\n".join(lines[start:]).encode("utf-8"),
-        truncate_ragged_lines=True,
-        infer_schema_length=None,
-    )
-
-    if "Anlageklasse" in df.columns:
-        df = df.filter(pl.col("Anlageklasse") == "Aktien").select(
-            pl.col("Emittententicker").alias("symbol"),
-            pl.col("Name").alias("name"),
-            pl.col("Standort").alias("location"),
-            pl.col("Börse").alias("exchange"),
-        )
-    elif "Asset Class" in df.columns:
-        # iShares' US files also list swaps and warrants with asset class
-        # "Equity"; only their type tells them apart from the stocks.
-        if "Type" in df.columns:
-            df = df.filter(pl.col("Type") == "EQUITY")
-        df = df.filter(pl.col("Asset Class") == "Equity").select(
-            pl.col("Ticker").alias("symbol"),
-            pl.col("Name").alias("name"),
-            pl.col("Location").alias("location"),
-            pl.col("Exchange").alias("exchange"),
-        )
+    # iShares' European funds are Excel 2003 XML workbooks
+    # (SpreadsheetML) with the holdings in the sheet 'Positionen'.
+    is_workbook = "<ss:Workbook" in text
+    if is_workbook:
+        df = _read_ishares_workbook(text, index)
     else:
-        raise ValueError("Unknown column format in downloaded data.")
+        # Find the header row instead of skipping a fixed number of rows.
+        lines = text.splitlines()
+        start = next(
+            (
+                i
+                for i, line in enumerate(lines)
+                if "Anlageklasse" in line or "Asset Class" in line
+            ),
+            None,
+        )
+        if start is None:
+            raise ValueError("Unknown column format in downloaded data.")
+
+        df = pl.read_csv(
+            "\n".join(lines[start:]).encode("utf-8"),
+            truncate_ragged_lines=True,
+            infer_schema_length=None,
+        )
+
+        if "Anlageklasse" in df.columns:
+            df = df.filter(pl.col("Anlageklasse") == "Aktien").select(
+                pl.col("Emittententicker").alias("symbol"),
+                pl.col("Name").alias("name"),
+                pl.col("Standort").alias("location"),
+                pl.col("Börse").alias("exchange"),
+            )
+        elif "Asset Class" in df.columns:
+            # iShares' US files also list swaps and warrants with asset
+            # class "Equity"; only their type tells them apart from the
+            # stocks.
+            if "Type" in df.columns:
+                df = df.filter(pl.col("Type") == "EQUITY")
+            df = df.filter(pl.col("Asset Class") == "Equity").select(
+                pl.col("Ticker").alias("symbol"),
+                pl.col("Name").alias("name"),
+                pl.col("Location").alias("location"),
+                pl.col("Exchange").alias("exchange"),
+            )
+        else:
+            raise ValueError("Unknown column format in downloaded data.")
 
     df = df.with_columns(pl.col("symbol").cast(pl.String).str.strip_chars())
     df = df.filter(~pl.col("symbol").is_in(list(symbol_blacklist)))
@@ -1053,6 +1218,8 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
         "Bovespa": ".SA",
         "Mexican Stock Exchange": ".MX",
         "Stockholm Stock Exchange": ".ST",
+        "Nasdaq Copenhagen": ".CO",
+        "Warsaw Stock Exchange": ".WA",
         "Oslo Stock Exchange": ".OL",
         "Johannesburg Stock Exchange": ".J",
         "Korea Exchange": ".KS",
@@ -1071,7 +1238,10 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
     df = df.with_columns(
         (
             pl.col("symbol")
-            + pl.col("exchange").replace_strict(exchange_suffixes, default="")
+            # A missing exchange, as in the fund documents, gets no suffix.
+            + pl.col("exchange")
+            .replace_strict(exchange_suffixes, default="")
+            .fill_null("")
         ).alias("symbol")
     )
     df = df.with_columns(
@@ -1099,6 +1269,8 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
         "Bovespa": "BRL",
         "Mexican Stock Exchange": "MXN",
         "Stockholm Stock Exchange": "SEK",
+        "Nasdaq Copenhagen": "DKK",
+        "Warsaw Stock Exchange": "PLN",
         "Oslo Stock Exchange": "NOK",
         "Johannesburg Stock Exchange": "ZAR",
         "Korea Exchange": "KRW",
@@ -1119,6 +1291,24 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
         .replace_strict(currency_map, default="USD")
         .alias("currency")
     )
+
+    # Workbooks state the currency of each holding, which is more precise
+    # than the one derived from the exchange.
+    if is_workbook:
+        df = df.with_columns(pl.col(".currency").alias("currency")).drop(
+            ".currency"
+        )
+        n_unknown = df.filter(
+            pl.col("exchange").is_null() & (pl.col("currency") != "USD")
+        ).height
+        if n_unknown > 0:
+            plural = n_unknown != 1
+            _inform(
+                "iShares does not state the exchange of each holding, so "
+                f"{n_unknown} symbol{'s' if plural else ''} traded in "
+                f"currencies such as EUR {'have' if plural else 'has'} no "
+                "exchange and no Yahoo Finance suffix."
+            )
 
     return df
 
