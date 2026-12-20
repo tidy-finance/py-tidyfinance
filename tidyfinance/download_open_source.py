@@ -3584,6 +3584,300 @@ def download_data_epu(
     return processed_data
 
 
+# %% Ludvigson
+
+_LUDVIGSON_PAGE_URL = (
+    "https://www.sydneyludvigson.com/macro-and-financial-uncertainty-indexes"
+)
+
+# Result columns and the start of the names of the Excel files.
+_LUDVIGSON_SERIES = {
+    "unc_macro": "Macro",
+    "unc_fin": "Financial",
+    "unc_real": "Real",
+}
+
+
+def _get_with_retries(url: str):
+    """
+    Download a URL, retrying transient errors.
+
+    Parameters
+    ----------
+    url : str
+        The URL to download.
+
+    Returns
+    -------
+    curl_cffi.requests.Response
+        The response.
+
+    Raises
+    ------
+    curl_cffi.requests.exceptions.HTTPError
+        If the download fails.
+    """
+    for attempt in range(3):
+        response = requests.get(url, impersonate="chrome", timeout=60)
+        # Retry transient errors (too many requests, unavailable).
+        if response.status_code not in (429, 503) or attempt == 2:
+            break
+        time.sleep(2**attempt)
+    response.raise_for_status()
+    return response
+
+
+def _read_ludvigson_page(page_url: str) -> str:
+    """
+    Download the website that links to the uncertainty data.
+
+    Parameters
+    ----------
+    page_url : str
+        The URL of the website.
+
+    Returns
+    -------
+    str
+        The website as text.
+    """
+    return _get_with_retries(page_url).text
+
+
+def _find_ludvigson_zip_url(page: str, page_url: str) -> str:
+    """
+    Find the link to the ZIP file of the uncertainty data.
+
+    Parameters
+    ----------
+    page : str
+        The website as text.
+    page_url : str
+        The URL of the website, to resolve relative links.
+
+    Returns
+    -------
+    str
+        The absolute URL of the ZIP file.
+
+    Raises
+    ------
+    ValueError
+        If the website has no link to the ZIP file.
+    """
+    match = re.search(r'href="([^"]*MacroFinanceUncertainty[^"]*\.zip)"', page)
+    if match is None:
+        raise ValueError(
+            "Can't find the link to the uncertainty data on "
+            f"{page_url}. Copy the link to the ZIP file from the website "
+            "and pass it via 'url'."
+        )
+
+    href = match.group(1)
+    if re.match(r"https?://", href):
+        return href
+    origin = re.match(r"https?://[^/]+", page_url).group(0)
+    return f"{origin}/{href.lstrip('/')}"
+
+
+def _read_ludvigson_files(url: str) -> dict:
+    """
+    Download and read the Excel files of the uncertainty data.
+
+    Parameters
+    ----------
+    url : str
+        The URL of the ZIP file.
+
+    Returns
+    -------
+    dict of str to pl.DataFrame
+        The first sheet of each Excel file, keyed by the start of the
+        file name ('Macro', 'Financial', 'Real').
+    """
+    content = _get_with_retries(url).content
+    files = {}
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        for member in archive.namelist():
+            name = member.rsplit("/", 1)[-1]
+            if re.search(r"Uncertainty.*\.xlsx$", name):
+                key = re.sub(r"Uncertainty.*$", "", name)
+                files[key] = pl.read_excel(
+                    io.BytesIO(archive.read(member)), sheet_id=1
+                )
+    return files
+
+
+def download_data_ludvigson(
+    dataset: str = "uncertainty_monthly",
+    horizon: int = 1,
+    start_date: str = None,
+    end_date: str = None,
+    url: str = None,
+    page_url: str = _LUDVIGSON_PAGE_URL,
+) -> pl.DataFrame:
+    """
+    Download the macro, financial, and real uncertainty indexes.
+
+    Downloads and processes the monthly macro, financial, and real
+    uncertainty indexes of Jurado, Ludvigson, and Ng (2015) and
+    Ludvigson, Ma, and Ng (2021) from Sydney Ludvigson's website (see
+    'page_url'). The function finds the link to the current ZIP file on
+    the website, reads the three Excel files in it, aligns the date to
+    the beginning of the month, and optionally filters the data based
+    on a provided date range.
+
+    The indexes measure uncertainty as the common volatility of the
+    forecast errors of many time series: macro uncertainty of the whole
+    economy, financial uncertainty of financial series such as returns
+    and valuation ratios, and real uncertainty of real series such as
+    output, employment, and consumption. The authors update them about
+    twice a year, and the name of the ZIP file changes with each
+    update, so the function reads the link from the website instead of
+    a fixed address. The source files are Excel files, so the function
+    requires the optional 'fastexcel' package
+    ('pip install tidyfinance[excel]').
+
+    Parameters
+    ----------
+    dataset : str, default 'uncertainty_monthly'
+        The dataset to download. Currently only 'uncertainty_monthly'.
+    horizon : int, default 1
+        The forecast horizon in months: 1, 3, or 12. Uncertainty over
+        longer horizons is higher, so compare values only for the same
+        horizon.
+    start_date : str, optional
+        A character string or date in 'YYYY-MM-DD' format specifying
+        the start date for the data. If not provided, the full dataset
+        is returned.
+    end_date : str, optional
+        A character string or date in 'YYYY-MM-DD' format specifying
+        the end date for the data. If not provided, the full dataset
+        is returned.
+    url : str, optional
+        The URL of the ZIP file with the data. If not provided, the
+        link is read from 'page_url'. Pass it if the website changes
+        and the link cannot be found.
+    page_url : str, optional
+        The URL of the website that links to the ZIP file.
+
+    Returns
+    -------
+    pl.DataFrame
+        A data frame with the columns 'date' (the beginning of the
+        month), 'unc_macro' (macro uncertainty), 'unc_fin' (financial
+        uncertainty), and 'unc_real' (real uncertainty) for the chosen
+        'horizon'. The data is filtered by the specified date range if
+        'start_date' and 'end_date' are provided.
+
+    Raises
+    ------
+    ValueError
+        If 'dataset' or 'horizon' is not supported, if the website has
+        no link to the data, or if the Excel files have an unexpected
+        layout.
+    ImportError
+        If the optional 'fastexcel' package is not installed.
+
+    References
+    ----------
+    Jurado, K., Ludvigson, S. C., and Ng, S. (2015). Measuring
+    uncertainty. American Economic Review, 105(3), 1177-1216.
+    https://doi.org/10.1257/aer.20131193
+
+    Ludvigson, S. C., Ma, S., and Ng, S. (2021). Uncertainty and
+    business cycles: Exogenous impulse or endogenous response? American
+    Economic Journal: Macroeconomics, 13(4), 369-410.
+    https://doi.org/10.1257/mac.20190171
+
+    Examples
+    --------
+    ```python
+    from tidyfinance import download_data_ludvigson
+    download_data_ludvigson(start_date='2020-01-01', end_date='2020-12-31')
+    download_data_ludvigson(horizon=12)
+    ```
+    """
+    if dataset != "uncertainty_monthly":
+        raise ValueError("'dataset' must be 'uncertainty_monthly'.")
+    if (
+        isinstance(horizon, bool)
+        or not isinstance(horizon, numbers.Real)
+        or horizon not in (1, 3, 12)
+    ):
+        raise ValueError("'horizon' must be 1, 3, or 12.")
+
+    _check_excel_reader("the uncertainty Excel files")
+
+    start_date, end_date = _validate_dates(start_date, end_date)
+
+    if url is None:
+        try:
+            page = _read_ludvigson_page(page_url)
+        except Exception:
+            warnings.warn(
+                "Returning an empty dataset due to download failure.",
+                UserWarning,
+                stacklevel=2,
+            )
+            return pl.DataFrame()
+        url = _find_ludvigson_zip_url(page, page_url)
+
+    try:
+        raw_data = _read_ludvigson_files(url)
+    except Exception:
+        warnings.warn(
+            "Returning an empty dataset due to download failure.",
+            UserWarning,
+            stacklevel=2,
+        )
+        return pl.DataFrame()
+
+    column = f"h={int(horizon)}"
+    processed = []
+    for name, series in _LUDVIGSON_SERIES.items():
+        data = raw_data.get(series)
+        if data is None or not {"Date", column} <= set(data.columns):
+            raise ValueError(
+                "The uncertainty data has an unexpected layout. Expected "
+                f"a file '{series}Uncertainty...xlsx' with the columns "
+                f"'Date' and '{column}'."
+            )
+        processed.append(
+            data.filter(pl.col("Date").is_not_null()).select(
+                pl.col("Date").cast(pl.Date).dt.truncate("1mo").alias("date"),
+                pl.col(column).cast(pl.Float64).alias(name),
+            )
+        )
+
+    processed_data = processed[0]
+    for data in processed[1:]:
+        processed_data = processed_data.join(
+            data, on="date", how="full", coalesce=True
+        )
+    processed_data = processed_data.sort("date")
+
+    if start_date and end_date:
+        filtered_data = processed_data.filter(
+            pl.col("date").is_between(start_date, end_date)
+        )
+
+        if filtered_data.is_empty():
+            available_start = processed_data.get_column("date").min()
+            available_end = processed_data.get_column("date").max()
+            warnings.warn(
+                "The requested date range lies outside the available "
+                "uncertainty data. Available data range: "
+                f"{available_start} to {available_end}.",
+                UserWarning,
+                stacklevel=2,
+            )
+
+        processed_data = filtered_data
+
+    return processed_data
+
+
 # %% Damodaran
 
 _DAMODARAN_URL = "https://pages.stern.nyu.edu/~adamodar/pc/"
