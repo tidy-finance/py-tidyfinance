@@ -86,6 +86,20 @@ def _make_grid(ids=(1,)):
     )
 
 
+def _make_november_grid():
+    """Build a grid with the columns of the November 2026 release: one
+    row without and one with the $5 price screen, the second also on the
+    path of Jensen, Kelly, and Pedersen (2023)."""
+    return _make_grid([1, 2]).with_columns(
+        pl.Series("min_stock_price", [None, 5.0], dtype=pl.Float64),
+        pl.Series("min_listing_age", [24.0, 24.0]),
+        pl.Series("exclude_negative_book_equity", [False, False]),
+        pl.Series("is_osap_path", [False, False]),
+        pl.Series("is_jkp_path", [False, True]),
+        pl.Series("is_hxz_path", [False, False]),
+    )
+
+
 def _make_returns(ids, rets):
     """Build a returns file with the columns and dtypes used on the Hub."""
     return pl.DataFrame(
@@ -301,10 +315,94 @@ def test_high_frequency_sp500_uses_sample_window_when_no_dates():
 # %% _filter_factor_library_grid
 
 
-def test_aborts_for_unsupported_filter_name():
-    """Test aborts for unsupported filter name."""
-    with pytest.raises(ValueError):
+def test_aborts_for_a_filter_on_a_column_the_grid_lacks():
+    """Test aborts for a filter on a column the grid lacks."""
+    with (
+        patch(
+            "tidyfinance.download_tidy_finance._fetch_parquet_url",
+            return_value=_make_grid([1]),
+        ),
+        pytest.raises(ValueError, match="has no column.*'bad_col'"),
+    ):
         _filter_factor_library_grid(bad_col="x")
+
+
+def test_filters_on_any_column_of_the_grid():
+    """Test a grid column unknown to the package can be filtered on."""
+    grid = _make_grid([1, 2]).with_columns(
+        pl.Series("new_column", ["a", "b"])
+    )
+    with patch(
+        "tidyfinance.download_tidy_finance._fetch_parquet_url",
+        return_value=grid,
+    ):
+        ids = _filter_factor_library_grid(
+            sorting_variable="size", new_column="b"
+        )
+    assert ids == [2]
+
+
+def test_min_stock_price_defaults_to_the_rows_without_a_price_screen():
+    """Test the default selects the rows without a price screen, 5 the
+    rows with the $5 screen, and None both."""
+    with patch(
+        "tidyfinance.download_tidy_finance._fetch_parquet_url",
+        return_value=_make_november_grid(),
+    ):
+        default = _filter_factor_library_grid(sorting_variable="size")
+        five = _filter_factor_library_grid(
+            sorting_variable="size", min_stock_price=5
+        )
+        both = _filter_factor_library_grid(
+            sorting_variable="size", min_stock_price=None
+        )
+    assert default == [1]
+    assert five == [2]
+    assert both == [1, 2]
+
+
+def test_min_listing_age_is_not_restricted_by_default():
+    """Test min_listing_age has no default but can be filtered on."""
+    with patch(
+        "tidyfinance.download_tidy_finance._fetch_parquet_url",
+        return_value=_make_november_grid(),
+    ):
+        default = _filter_factor_library_grid(sorting_variable="size")
+        explicit = _filter_factor_library_grid(
+            sorting_variable="size", min_listing_age=24
+        )
+    assert default == [1]
+    assert explicit == [1]
+
+
+def test_path_flags_select_their_specification_with_fill_all():
+    """Test is_jkp_path=True with fill_all=True selects its row."""
+    with patch(
+        "tidyfinance.download_tidy_finance._fetch_parquet_url",
+        return_value=_make_november_grid(),
+    ):
+        ids = _filter_factor_library_grid(is_jkp_path=True, fill_all=True)
+    assert ids == [2]
+
+
+def test_defaults_on_columns_an_earlier_grid_lacks_are_skipped():
+    """Test an earlier grid without min_stock_price works with the
+    defaults, while an explicit filter on the column raises."""
+    with patch(
+        "tidyfinance.download_tidy_finance._fetch_parquet_url",
+        return_value=_make_grid([1]),
+    ):
+        assert _filter_factor_library_grid(sorting_variable="size") == [1]
+        assert _filter_factor_library_grid(
+            sorting_variable="size", min_stock_price=None
+        ) == [1]
+        with pytest.raises(
+            ValueError,
+            match="revision 'main' has no column.*'min_stock_price'",
+        ):
+            _filter_factor_library_grid(
+                sorting_variable="size", min_stock_price=5
+            )
 
 
 def test_aborts_non_univariate_sort_without_secondary_n():
@@ -904,21 +1002,26 @@ def test_date_filtering_also_applies_on_the_grid_resolved_path():
 
 
 def _make_costs(ids):
-    """Build a costs file with the columns and dtypes used on the Hub."""
+    """Build a costs file with columns of the November 2026 release and
+    the dtypes used on the Hub."""
     n = len(ids)
     return pl.DataFrame(
         {
             "id": ids,
             "date": [dt.date(2020, 1, 1)] * n,
             "turnover": [0.1] * n,
-            "cost": [0.002] * n,
+            "cost_quoted": [0.003] * n,
+            "cost_composite_spread": [0.002] * n,
+            "impact": [1e-9] * n,
             "microcap_share": [0.05] * n,
         },
         schema={
             "id": pl.Int32,
             "date": pl.Date,
             "turnover": pl.Float32,
-            "cost": pl.Float32,
+            "cost_quoted": pl.Float32,
+            "cost_composite_spread": pl.Float32,
+            "impact": pl.Float32,
             "microcap_share": pl.Float32,
         },
     )
@@ -1087,16 +1190,38 @@ def test_costs_reads_the_files_of_the_same_names_in_costs():
     assert requested == [
         f"{_FACTOR_LIBRARY_URL}/costs/id_0000001-0001000.parquet"
     ]
-    assert result.columns[:5] == [
+    assert result.columns[:7] == [
         "id",
         "date",
         "turnover",
-        "cost",
+        "cost_quoted",
+        "cost_composite_spread",
+        "impact",
         "microcap_share",
     ]
     assert result["id"].to_list() == [1]
-    assert result.schema["cost"] == pl.Float64
+    assert result.schema["cost_composite_spread"] == pl.Float64
+    assert result.schema["impact"] == pl.Float64
     assert "weighting_scheme" in result.columns
+
+
+def test_costs_pass_every_cost_column_through():
+    costs = _make_costs([1]).with_columns(
+        pl.Series("cost_hierarchy_spread", [0.001], dtype=pl.Float32)
+    )
+    files = {"id_0000001-0001000.parquet": costs}
+    with (
+        patch(
+            "tidyfinance.download_tidy_finance.download_factor_library_grid",
+            return_value=_make_grid([1]),
+        ),
+        patch(
+            "tidyfinance.download_tidy_finance._fetch_parquet_url",
+            side_effect=_serve_files(files, []),
+        ),
+    ):
+        result = _download_factor_library_table([1], "costs", "main", "main")
+    assert result.schema["cost_hierarchy_spread"] == pl.Float64
 
 
 def test_costs_warn_about_ids_without_costs():
@@ -1130,13 +1255,7 @@ def test_costs_return_no_rows_but_all_columns_when_no_id_has_costs():
     ):
         result = _download_factor_library_table([1], "costs", "main", "main")
     assert result.is_empty()
-    assert result.columns[:5] == [
-        "id",
-        "date",
-        "turnover",
-        "cost",
-        "microcap_share",
-    ]
+    assert result.columns == ["id", "date"] + _make_grid([1]).columns[1:]
 
 
 def test_persistence_reads_the_file_of_the_grid_dataset():
