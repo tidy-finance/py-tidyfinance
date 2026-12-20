@@ -17,7 +17,6 @@ from curl_cffi import requests
 
 from ._internal import (
     _deprecate_legacy_dataset,
-    _get_random_user_agent,
     _parse_date,
     _transfrom_to_snake_case,
     _user_stacklevel,
@@ -53,10 +52,7 @@ def _fetch_csv(url: str, timeout: int = 60, **read_csv_kwargs) -> pl.DataFrame:
     pl.DataFrame
         The parsed CSV file.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome120", timeout=timeout
-    )
+    response = requests.get(url, impersonate="chrome120", timeout=timeout)
     response.raise_for_status()
     return pl.read_csv(io.BytesIO(response.content), **read_csv_kwargs)
 
@@ -85,10 +81,7 @@ def _fetch_google_drive_csv(url: str, timeout: int = 120) -> pl.DataFrame:
     ValueError
         If Google Drive returns an HTML page instead of the CSV file.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome120", timeout=timeout
-    )
+    response = requests.get(url, impersonate="chrome120", timeout=timeout)
     response.raise_for_status()
 
     content_type = response.headers.get("content-type") or ""
@@ -134,10 +127,7 @@ def _fetch_whitespace_table(
     pl.DataFrame
         The parsed table with columns 'names'.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome120", timeout=timeout
-    )
+    response = requests.get(url, impersonate="chrome120", timeout=timeout)
     response.raise_for_status()
     lines = [
         re.sub(r"\s+", ",", line.strip())
@@ -942,14 +932,7 @@ def download_data_constituents(index: str = None, path=None) -> pl.DataFrame:
 
         index_row = supported_indexes.filter(pl.col("index") == index)
         url = index_row.get_column("url").item()
-        headers = {"User-Agent": _get_random_user_agent()}
-
-        try:
-            response = requests.get(
-                url, impersonate="chrome120", headers=headers
-            )
-        except Exception:
-            response = requests.get(url, impersonate="chrome120")
+        response = requests.get(url, impersonate="chrome120")
 
         if response.status_code != 200:
             raise ValueError(
@@ -1194,7 +1177,6 @@ def download_data_fred(
             f"https://fred.stlouisfed.org/series/{s}/downloaddata/{s}.csv",
         ]
         headers = {
-            "User-Agent": _get_random_user_agent(),
             "Accept": "text/csv,text/plain,*/*",
             "Accept-Language": "en-US,en;q=0.9",
         }
@@ -1328,20 +1310,14 @@ def _apply_fred_md_tcode(x: np.ndarray, code: int) -> np.ndarray:
 def _fetch_fred_md_text(url: str) -> str:
     """GET a FRED-MD/QD CSV (Akamai-safe via curl_cffi impersonation);
     raise on failure."""
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome110", timeout=60
-    )
+    response = requests.get(url, impersonate="chrome110", timeout=60)
     response.raise_for_status()
     return response.text
 
 
 def _fetch_fred_md_bytes(url: str) -> bytes:
     """GET a FRED-MD vintage archive (zip) as bytes."""
-    headers = {"User-Agent": _get_random_user_agent()}
-    response = requests.get(
-        url, headers=headers, impersonate="chrome110", timeout=180
-    )
+    response = requests.get(url, impersonate="chrome110", timeout=180)
     response.raise_for_status()
     return response.content
 
@@ -1681,13 +1657,7 @@ def download_data_stock_prices(
             "&interval=1d"
         )
 
-        headers = {"User-Agent": _get_random_user_agent()}
-        try:
-            response = requests.get(
-                url, impersonate="chrome120", headers=headers
-            )
-        except Exception:
-            response = requests.get(url, impersonate="chrome120")
+        response = requests.get(url, impersonate="chrome120")
 
         if response.status_code == 200:
             raw_data = response.json().get("chart", {}).get("result", [])
@@ -2162,13 +2132,10 @@ def _fetch_jkp_availability(max_tries: int = 3) -> dict:
         attempts.
     """
     url = f"{_JKP_BASE_URL}/public/availability.json"
-    headers = {"User-Agent": _get_random_user_agent()}
     last_error = None
     for _ in range(max_tries):
         try:
-            response = requests.get(
-                url, headers=headers, timeout=60, impersonate="chrome120"
-            )
+            response = requests.get(url, timeout=60, impersonate="chrome120")
             response.raise_for_status()
             return response.json()
         except Exception as e:
@@ -2334,14 +2301,11 @@ def _download_jkp_file(url: str, max_tries: int = 5) -> pl.DataFrame:
     ValueError
         If no CSV file is found in the downloaded archive.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
     last_error = None
     response = None
     for _ in range(max_tries):
         try:
-            response = requests.get(
-                url, headers=headers, timeout=180, impersonate="chrome120"
-            )
+            response = requests.get(url, timeout=180, impersonate="chrome120")
             response.raise_for_status()
             break
         except Exception as e:
@@ -2378,13 +2342,10 @@ def _download_jkp_csv(url: str, max_tries: int = 5) -> pl.DataFrame:
     Exception
         If the file could not be downloaded after 'max_tries' attempts.
     """
-    headers = {"User-Agent": _get_random_user_agent()}
     last_error = None
     for _ in range(max_tries):
         try:
-            response = requests.get(
-                url, headers=headers, timeout=180, impersonate="chrome120"
-            )
+            response = requests.get(url, timeout=180, impersonate="chrome120")
             response.raise_for_status()
             return pl.read_csv(
                 io.BytesIO(response.content), null_values=["na"]
@@ -2882,12 +2843,7 @@ def _download_damodaran_file(file_path: str) -> pl.DataFrame | None:
     error = None
     for attempt in range(3):
         try:
-            response = requests.get(
-                url,
-                headers={"User-Agent": _get_random_user_agent()},
-                impersonate="chrome",
-                timeout=60,
-            )
+            response = requests.get(url, impersonate="chrome", timeout=60)
         except Exception as e:
             error = e
             response = None

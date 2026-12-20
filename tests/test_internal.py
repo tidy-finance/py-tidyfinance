@@ -14,7 +14,6 @@ sys.path.insert(
     0, os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 )
 from tidyfinance._internal import (
-    _get_random_user_agent,
     _shift_years,
     _validate_column_name,
     _validate_dates,
@@ -297,38 +296,6 @@ def test_validate_optional_number_allows_an_inclusive_non_negative_bound():
     _validate_optional_number(0, "msg", min=0)
     with pytest.raises(ValueError, match="msg"):
         _validate_optional_number(-1, "msg", min=0)
-
-
-# %% _get_random_user_agent
-
-
-def test_get_random_user_agent_returns_first_agent():
-    with patch(
-        "tidyfinance._internal.np.random.choice",
-        side_effect=lambda agents: agents[0],
-    ):
-        user_agent = _get_random_user_agent()
-    assert isinstance(user_agent, str)
-    assert "Windows NT 10.0" in user_agent
-    assert "Chrome/122.0.6261.111" in user_agent
-
-
-def test_get_random_user_agent_returns_last_agent():
-    with patch(
-        "tidyfinance._internal.np.random.choice",
-        side_effect=lambda agents: agents[-1],
-    ):
-        user_agent = _get_random_user_agent()
-    assert isinstance(user_agent, str)
-    assert "Firefox/125.0" in user_agent
-
-
-def test_get_random_user_agent_samples_from_twenty_agents():
-    with patch(
-        "tidyfinance._internal.np.random.choice",
-        side_effect=lambda agents: str(len(agents)),
-    ):
-        assert _get_random_user_agent() == "20"
 
 
 if __name__ == "__main__":
