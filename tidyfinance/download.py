@@ -20,6 +20,7 @@ from .download_open_source import (
 )
 from .download_pseudo import _simulate_pseudo_data
 from .download_tidy_finance import (
+    _SUPPORTED_DATASETS_HF,
     download_data_huggingface,
     download_data_risk_free,
 )
@@ -246,12 +247,26 @@ def download_data(
             processed_data = download_data_risk_free(
                 start_date=start_date, end_date=end_date, **kwargs
             )
-        else:
+        elif (
+            dataset is None
+            or dataset in _SUPPORTED_DATASETS_HF
+            or dataset.startswith("hf_")
+        ):
             processed_data = download_data_huggingface(
                 dataset=dataset,
                 start_date=start_date,
                 end_date=end_date,
                 **kwargs,
+            )
+        else:
+            supported = ", ".join(
+                repr(d) for d in ("risk_free",) + _SUPPORTED_DATASETS_HF
+            )
+            raise ValueError(
+                f"Unsupported 'Tidy Finance' dataset: '{dataset}'. "
+                f"Supported datasets: {supported}. For monthly risk-free "
+                "rates, use 'risk_free'; for daily rates, add "
+                "frequency='daily'."
             )
     elif domain == "Pseudo Data":
         processed_data = _simulate_pseudo_data(
