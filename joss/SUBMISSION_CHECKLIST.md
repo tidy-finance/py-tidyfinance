@@ -14,7 +14,7 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 - [ ] **Research impact evidence**: papers or preprints that use the
       package, other groups that use it, or integration into research
       workflows. "Potential future use is not sufficient." See 3.6.
-- [ ] Open-source practice signals: issues, pull requests, public
+- [x] Open-source practice signals: issues, pull requests, public
       discussion, **a CONTRIBUTING file, and stated support expectations**.
 - [x] Iterative development, not a one-time code dump. JOSS runs automated
       checks on the commit distribution. The October 2026 work is
@@ -39,26 +39,26 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 
 ### 2.2 Documentation
 
-- [ ] Link the API documentation site from the README (no link yet).
-- [ ] API documentation: "Good" means all functions documented with
+- [x] Link the API documentation site from the README (no link yet).
+- [x] API documentation: "Good" means all functions documented with
       example inputs and outputs. Check that every public function has an
       Examples section.
-- [ ] README states the statement of need (problem, audience, relation to
+- [x] README states the statement of need (problem, audience, relation to
       other work), not only the paper.
-- [ ] Reviewers must install the package and verify its core
+- [x] Reviewers must install the package and verify its core
       functionality, but most have no WRDS access. Document in the README
       how to run the full workflow with `"Pseudo Data"` and open data.
 
 ### 2.3 Community guidelines (three separate review items)
 
-- [ ] `CONTRIBUTING.md`: how to contribute.
-- [ ] How to report issues or problems (e.g., in `CONTRIBUTING.md` or
+- [x] `CONTRIBUTING.md`: how to contribute.
+- [x] How to report issues or problems (e.g., in `CONTRIBUTING.md` or
       issue templates).
-- [ ] How to get support (e.g., GitHub Discussions or issues).
-- [ ] Link all three from the README.
-- [ ] `CODE_OF_CONDUCT.md` (expected good practice; reviewers also
+- [x] How to get support (e.g., GitHub Discussions or issues).
+- [x] Link all three from the README.
+- [x] `CODE_OF_CONDUCT.md` (expected good practice; reviewers also
       confirm the JOSS code of conduct).
-- [ ] `CITATION.cff` (optional; add the JOSS DOI after acceptance).
+- [x] `CITATION.cff` (optional; add the JOSS DOI after acceptance).
 
 ### 2.4 Collaboration evidence (reviewers check the commit history)
 
@@ -72,19 +72,19 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 - [ ] Author list matches the contributions visible in the history; be
       ready to explain non-code contributions (project direction counts,
       funding or supervision alone does not).
-- [ ] Code review through pull requests and responses to issues are
+- [x] Code review through pull requests and responses to issues are
       visible (merge via PRs, not only direct pushes to `main`).
 
 ### 2.5 Paper branch
 
-- [ ] JOSS requires a paper branch to be created from the default branch,
+- [x] JOSS requires a paper branch to be created from the default branch,
       so that it contains the source. Merge `main` into `joss-paper` before
       submitting.
 - [x] Add the Open Journals draft-PDF GitHub Action
       (`.github/workflows/draft-pdf.yml`).
 - [x] Check that the first run compiles and read the PDF (Actions tab,
       artifact "paper").
-- [ ] Move the cross-language check (`alignment_checks/`) into the
+- [x] Move the cross-language check (`alignment_checks/`) into the
       repository, or describe it in the paper so that reviewers can verify
       the claim.
 
