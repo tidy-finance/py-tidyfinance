@@ -57,8 +57,8 @@ names and defaults.
 
    ```bash
    uv run pytest
-   uv run ruff check .
-   uv run ruff format .
+   uvx ruff check .
+   uvx ruff format .
    ```
 
 6. Add an entry to `CHANGELOG.md` under `## Unreleased`.
@@ -66,6 +66,22 @@ names and defaults.
    runs the test suite on Linux, macOS, and Windows for all supported Python
    versions, and a maintainer reviews every pull request before it is
    merged.
+
+### Alignment with the R package
+
+Every pull request is also compared with the latest release of the R
+package [tidyfinance](https://github.com/tidy-finance/r-tidyfinance): both
+packages run the same portfolio sorts, lagged variables, and Fama-MacBeth
+regressions on a simulated panel, and the arguments and defaults of all
+public functions are compared. The result appears as a comment on the pull
+request. To run the check locally, with R and a copy of r-tidyfinance next
+to this repository:
+
+```bash
+uv run python tests/alignment/run_all.py
+```
+
+See [tests/alignment/README.md](tests/alignment/README.md) for details.
 
 ### Conventions
 
