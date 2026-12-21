@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   alignment:
@@ -60,4 +61,33 @@ jobs:
       - name: Run the alignment check
         env:
           R_TIDYFINANCE_PATH: ${{ github.workspace }}/r-tidyfinance
+          R_TIDYFINANCE_VERSION: ${{ steps.r-release.outputs.tag }}
         run: uv run python tests/alignment/run_all.py
+
+      - name: Show the summary on the run page
+        if: ${{ !cancelled() && hashFiles('tests/alignment/results/summary.md') != '' }}
+        run: cat tests/alignment/results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment per pull request, updated on every run. Pull requests
+      # from forks get no write permission, so they only get the summary
+      # on the run page.
+      - name: Post the summary on the pull request
+        if: >-
+          ${{ !cancelled()
+          && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && hashFiles('tests/alignment/results/summary.md') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker="<!-- alignment-check -->"
+          body="$(printf '%s\n%s' "$marker" "$(cat tests/alignment/results/summary.md)")"
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body"
+          else
+            gh pr comment "$PR" --repo "$REPO" --body "$body"
+          fi

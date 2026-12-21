@@ -24,6 +24,12 @@ The workflow `.github/workflows/alignment.yml` runs on every pull
 request, compares with the latest release of r-tidyfinance through
 `run_all.py`, and is informational: it does not block merging.
 
+`run_all.py` writes a short summary to `results/summary.md`. The
+workflow shows it at the top of the run page and posts it as a comment
+on the pull request, which it updates on every run, so there is one
+comment per pull request. Pull requests from forks only get the summary
+on the run page, because GitHub does not let their workflows comment.
+
 ## Locally
 
 The R scripts load r-tidyfinance from the folder in the environment
