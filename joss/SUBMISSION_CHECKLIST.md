@@ -116,8 +116,9 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 
 ### 3.3 Claims to verify (reviewers confirm functional and performance claims)
 
-- [ ] "334 datasets from 13 providers" (count with
-      `list_supported_datasets()` on the submitted version).
+- [x] "338 datasets from 16 providers" (count with
+      `list_supported_datasets()` on 1.1.0: 338 rows, 17 domains, 16 without
+      "Pseudo Data"; recount if the version changes before submission).
 - [x] Open Asset Pricing: "212 cross-sectional signals" and "written in
       Python since version 2.0" (openassetpricing.com: 212 predictors;
       signals translated to Python in the October 2025 release, v2.0.0).
