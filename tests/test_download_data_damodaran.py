@@ -355,7 +355,7 @@ def test_explains_a_missing_excel_reader():
     """Test explains a missing Excel reader."""
     with patch.dict(sys.modules, {"fastexcel": None}):
         with pytest.raises(ImportError, match=r"tidyfinance\[excel\]"):
-            _check_excel_reader()
+            _check_excel_reader("Damodaran's Excel files")
 
 
 def test_download_data_forwards_to_download_data_damodaran():

@@ -9,7 +9,7 @@ authors = [{name = "Christoph Frey", email = "christoph.frey@gmail.com"},
        {name = "Stefan Voigt", email = "stefan.voigt@econ.ku.dk"},
        {name = "Patrick Weiss"}
            ]
-version = "1.0.0"
+version = "1.1.0"
 description = "Tidy Finance Helper Functions"
 readme = "README.md"
 license = "MIT"
@@ -43,7 +43,8 @@ pandas = ["pandas>=2.2.0"]
 # scrapes the Kenneth French data library page and degrades with a clear
 # ImportError when lxml is absent.
 scraping = ["lxml>=5.3.1"]
-# Only needed by the Damodaran downloads, which read Excel workbooks
+# Only needed by the Damodaran, Baker-Wurgler, Economic Policy
+# Uncertainty, and Ludvigson downloads, which read Excel workbooks
 # through polars.read_excel (engine: fastexcel) and raise a clear
 # ImportError pointing at 'pip install tidyfinance[excel]' without it.
 excel = ["fastexcel>=0.11.0"]

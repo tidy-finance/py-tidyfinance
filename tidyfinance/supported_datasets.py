@@ -2091,6 +2091,30 @@ _OTHER_DATASETS = [
         "domain": "Stambaugh-Yuan",
     },
     {
+        "type": "sentiment_monthly",
+        "dataset_name": "Investor Sentiment Index (Monthly)",
+        "domain": "Baker-Wurgler",
+    },
+    {
+        "type": "epu_monthly",
+        "dataset_name": "Economic Policy Uncertainty Index (Monthly)",
+        "domain": "Economic Policy Uncertainty",
+    },
+    {
+        "type": "epu_three_component_monthly",
+        "dataset_name": (
+            "Economic Policy Uncertainty Three-Component Index (Monthly)"
+        ),
+        "domain": "Economic Policy Uncertainty",
+    },
+    {
+        "type": "uncertainty_monthly",
+        "dataset_name": (
+            "Macro, Financial, and Real Uncertainty Indexes (Monthly)"
+        ),
+        "domain": "Ludvigson",
+    },
+    {
         "type": "wacc",
         "dataset_name": "Cost of Capital by Industry",
         "domain": "Damodaran",
@@ -2256,6 +2280,9 @@ _SUPPORTED_DOMAINS: tuple[str, ...] = (
     "Global Factor Data",
     "Pastor-Stambaugh",
     "Stambaugh-Yuan",
+    "Baker-Wurgler",
+    "Economic Policy Uncertainty",
+    "Ludvigson",
     "Damodaran",
     "Tidy Finance",
 )

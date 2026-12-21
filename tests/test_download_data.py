@@ -150,6 +150,35 @@ def test_download_data_legacy_domain_alias_warns():
     assert result == "sentinel"
 
 
+def test_unknown_tidy_finance_dataset_lists_risk_free():
+    """An unknown 'Tidy Finance' dataset names all datasets of the
+    domain, including 'risk_free', and how to get daily rates."""
+    with pytest.raises(ValueError) as err:
+        download_data("Tidy Finance", "risk_free_monthly")
+    message = str(err.value)
+    assert "Unsupported 'Tidy Finance' dataset: 'risk_free_monthly'" in message
+    assert "'risk_free'" in message
+    assert "'factor_library'" in message
+    assert "frequency='daily'" in message
+
+
+def test_download_data_forwards_the_dataset_to_epu():
+    captured = []
+
+    def fake(dataset, **kwargs):
+        captured.append(dataset)
+        return pl.DataFrame({"ok": [True]})
+
+    with patch("tidyfinance.download.download_data_epu", side_effect=fake):
+        # A missing dataset defaults to 'epu_monthly'.
+        download_data("Economic Policy Uncertainty")
+        download_data(
+            "Economic Policy Uncertainty", "epu_three_component_monthly"
+        )
+
+    assert captured == ["epu_monthly", "epu_three_component_monthly"]
+
+
 if __name__ == "__main__":
     # Run all tests
     pytest.main([__file__])

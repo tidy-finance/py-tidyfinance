@@ -5,13 +5,16 @@ import warnings
 import polars as pl
 
 from .download_open_source import (
+    download_data_baker_wurgler,
     download_data_constituents,
     download_data_damodaran,
+    download_data_epu,
     download_data_factors_ff,
     download_data_factors_q,
     download_data_fred,
     download_data_fred_md,
     download_data_jkp,
+    download_data_ludvigson,
     download_data_macro_predictors,
     download_data_osap,
     download_data_pastor_stambaugh,
@@ -20,6 +23,7 @@ from .download_open_source import (
 )
 from .download_pseudo import _simulate_pseudo_data
 from .download_tidy_finance import (
+    _SUPPORTED_DATASETS_HF,
     download_data_huggingface,
     download_data_risk_free,
 )
@@ -57,7 +61,8 @@ def download_data(
         'Fama-French', 'Global Q', 'Goyal-Welch', 'WRDS', 'Pseudo Data',
         'Index Constituents', 'FRED', 'Stock Prices',
         'Open Source Asset Pricing', 'Global Factor Data',
-        'Pastor-Stambaugh', 'Stambaugh-Yuan', 'Damodaran',
+        'Pastor-Stambaugh', 'Stambaugh-Yuan', 'Baker-Wurgler',
+        'Economic Policy Uncertainty', 'Ludvigson', 'Damodaran',
         'Tidy Finance'. The
         previous short names (e.g. 'famafrench', 'wrds', 'pseudo') are
         still accepted but deprecated and will be removed in a future
@@ -94,7 +99,15 @@ def download_data(
         'download_data_huggingface' for details. If 'domain' is
         'Damodaran', arguments such as 'region' and 'year' are passed to
         'download_data_damodaran', which selects years via 'year'
-        instead of 'start_date' and 'end_date'. If 'domain' is 'WRDS'
+        instead of 'start_date' and 'end_date'. If 'domain' is
+        'Open Source Asset Pricing', 'dataset' is one of
+        'long_short_returns' (the default), 'signal_doc', 'predictors',
+        or 'signed_predictors', 'release' selects the data release on
+        Hugging Face, 'signals' selects factors or predictors, and
+        'sheet_id' downloads long-short returns from Google Drive
+        instead; see 'download_data_osap'. If 'domain' is 'Ludvigson',
+        'horizon' selects the forecast horizon of 1, 3, or 12 months;
+        see 'download_data_ludvigson'. If 'domain' is 'WRDS'
         or 'Pseudo Data', 'quiet=True' suppresses the messages about the
         WRDS connection and the download progress, or the pseudo-data
         notice.
@@ -121,7 +134,7 @@ def download_data(
     download_data(
         'Goyal-Welch', 'monthly', '2000-01-01', '2020-12-31'
     )
-    download_data('Index Constituents', index='DAX')
+    download_data('Index Constituents', index='S&P 500')
     download_data('FRED', series=['GDP', 'CPIAUCNS'])
     download_data('Stock Prices', symbols=['AAPL', 'MSFT'])
     download_data(
@@ -216,7 +229,10 @@ def download_data(
         )
     elif domain == "Open Source Asset Pricing":
         processed_data = download_data_osap(
-            start_date=start_date, end_date=end_date, **kwargs
+            dataset=dataset if dataset is not None else "long_short_returns",
+            start_date=start_date,
+            end_date=end_date,
+            **kwargs,
         )
     elif domain == "Global Factor Data":
         processed_data = download_data_jkp(
@@ -236,6 +252,27 @@ def download_data(
             end_date=end_date,
             **kwargs,
         )
+    elif domain == "Baker-Wurgler":
+        processed_data = download_data_baker_wurgler(
+            dataset=dataset if dataset is not None else "sentiment_monthly",
+            start_date=start_date,
+            end_date=end_date,
+            **kwargs,
+        )
+    elif domain == "Economic Policy Uncertainty":
+        processed_data = download_data_epu(
+            dataset=dataset if dataset is not None else "epu_monthly",
+            start_date=start_date,
+            end_date=end_date,
+            **kwargs,
+        )
+    elif domain == "Ludvigson":
+        processed_data = download_data_ludvigson(
+            dataset=dataset if dataset is not None else "uncertainty_monthly",
+            start_date=start_date,
+            end_date=end_date,
+            **kwargs,
+        )
     elif domain == "Damodaran":
         processed_data = download_data_damodaran(
             dataset=dataset if dataset is not None else "wacc",
@@ -246,12 +283,26 @@ def download_data(
             processed_data = download_data_risk_free(
                 start_date=start_date, end_date=end_date, **kwargs
             )
-        else:
+        elif (
+            dataset is None
+            or dataset in _SUPPORTED_DATASETS_HF
+            or dataset.startswith("hf_")
+        ):
             processed_data = download_data_huggingface(
                 dataset=dataset,
                 start_date=start_date,
                 end_date=end_date,
                 **kwargs,
+            )
+        else:
+            supported = ", ".join(
+                repr(d) for d in ("risk_free",) + _SUPPORTED_DATASETS_HF
+            )
+            raise ValueError(
+                f"Unsupported 'Tidy Finance' dataset: '{dataset}'. "
+                f"Supported datasets: {supported}. For monthly risk-free "
+                "rates, use 'risk_free'; for daily rates, add "
+                "frequency='daily'."
             )
     elif domain == "Pseudo Data":
         processed_data = _simulate_pseudo_data(
