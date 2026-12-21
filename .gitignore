@@ -14,4 +14,14 @@ _great_docs_build/
 .great-docs-cache/
 .great-docs/
 dist/
+
+# Alignment check: generated inputs, results, and signatures
+tests/alignment/inputs/
+tests/alignment/results/
+tests/alignment/signatures/
+
 .DS_Store
+
+
+
+

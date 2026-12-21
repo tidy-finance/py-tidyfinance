@@ -473,7 +473,7 @@ def compute_breakpoints(
     if n_portfolios is not None:
         if n_portfolios <= 1:
             raise ValueError("'n_portfolios' must be larger than 1.")
-        probs = np.linspace(0, 1, n_portfolios + 1)
+        probs = np.arange(n_portfolios + 1) / n_portfolios
     else:
         probs = np.concatenate([[0], np.asarray(percentiles), [1]])
         n_portfolios = len(probs) - 1
@@ -501,9 +501,9 @@ def compute_breakpoints(
                 sorting_values_clean < breakpoints[n_portfolios]
             )
             sorting_values_new = sorting_values_clean[mask]
-            probs_new = np.linspace(0, 1, n_portfolios - 1)
+            probs_new = np.arange(n_portfolios - 1) / max(n_portfolios - 2, 1)
             breakpoints_new = _quantile(sorting_values_new, probs_new)
-            breakpoints_new[-1] += 1e-15
+            breakpoints_new[-1] = _next_double_up(breakpoints_new[-1])
             breakpoints = np.concatenate(
                 [
                     [breakpoints[0]],
@@ -522,7 +522,7 @@ def compute_breakpoints(
             sorting_values_new = sorting_values_clean[
                 sorting_values_clean > breakpoints[0]
             ]
-            probs_new = np.linspace(0, 1, n_portfolios)
+            probs_new = np.arange(n_portfolios) / (n_portfolios - 1)
             breakpoints_new = _quantile(sorting_values_new, probs_new)
             breakpoints = np.concatenate([[breakpoints[0]], breakpoints_new])
         elif upper_edge:
@@ -536,15 +536,23 @@ def compute_breakpoints(
             sorting_values_new = sorting_values_clean[
                 sorting_values_clean < breakpoints[n_portfolios - 1]
             ]
-            probs_new = np.linspace(0, 1, n_portfolios)
+            probs_new = np.arange(n_portfolios) / (n_portfolios - 1)
             breakpoints_new = _quantile(sorting_values_new, probs_new)
-            breakpoints_new[-1] += 1e-15
+            breakpoints_new[-1] = _next_double_up(breakpoints_new[-1])
             breakpoints = np.concatenate(
                 [breakpoints_new, [breakpoints[n_portfolios]]]
             )
 
-    breakpoints[1:] += 1e-20
     return breakpoints
+
+
+def _next_double_up(x):
+    """Return a value strictly above x that survives rounding.
+
+    A fixed step such as 1e-15 is lost once abs(x) exceeds about 8, so
+    the step scales with x.
+    """
+    return x + max(abs(x) * np.finfo(float).eps, np.finfo(float).tiny)
 
 
 def assign_portfolio(

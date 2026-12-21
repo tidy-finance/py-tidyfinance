@@ -334,6 +334,163 @@ def test_returns_empty_dataframe_when_a_factor_download_fails():
     assert len(result) == 0
 
 
+# %% download_data_jkp: several factors
+
+
+def _jkp_patches(download):
+    """Patch the manifest and the file download of Global Factor Data."""
+    return (
+        patch(
+            "tidyfinance.download_open_source._fetch_jkp_availability",
+            return_value=_manifest(),
+        ),
+        patch(
+            "tidyfinance.download_open_source._download_jkp_file",
+            side_effect=download,
+        ),
+    )
+
+
+def test_combines_several_factors_into_one_table():
+    urls = []
+
+    def download(url):
+        urls.append(url)
+        name = "be_me" if "be_me" in url else "value"
+        return pl.DataFrame(
+            {"name": [name], "date": ["2020-01-31"], "ret": [0.01]}
+        )
+
+    manifest, file = _jkp_patches(download)
+    with manifest, file:
+        # A repeated factor downloads once.
+        result = download_data_jkp(factors=["be_me", "value", "be_me"])
+
+    assert len(urls) == 2
+    assert result["name"].to_list() == ["be_me", "value"]
+    assert result["date"].to_list() == [dt.date(2020, 1, 1)] * 2
+
+
+def test_removes_rows_shared_by_overlapping_selections():
+    def download(url):
+        return pl.DataFrame(
+            {"name": ["be_me"], "date": ["2020-01-31"], "ret": [0.01]}
+        )
+
+    manifest, file = _jkp_patches(download)
+    with manifest, file:
+        result = download_data_jkp(factors=["be_me", "all_factors"])
+
+    assert len(result) == 1
+
+
+def test_combines_portfolios_of_several_factors():
+    def download(url):
+        name = "be_me" if "be_me" in url else "ret_12_1"
+        return pl.DataFrame(
+            {
+                "name": [name],
+                "pf": [1.0],
+                "date": ["2020-01-31"],
+                "ret": [0.01],
+            }
+        )
+
+    manifest, file = _jkp_patches(download)
+    with manifest, file:
+        result = download_data_jkp(
+            dataset="portfolios", factors=["be_me", "ret_12_1"]
+        )
+
+    assert result["name"].to_list() == ["be_me", "ret_12_1"]
+    assert result["pf"].dtype.is_integer()
+
+
+def test_combines_files_whose_columns_have_different_types():
+    def download(url):
+        n_stocks = [494] if "be_me" in url else [494.5]
+        return pl.DataFrame(
+            {"date": ["2020-01-31"], "n_stocks": n_stocks, "ret": [0.01]}
+        )
+
+    manifest, file = _jkp_patches(download)
+    with manifest, file:
+        result = download_data_jkp(factors=["be_me", "value"])
+
+    assert result["n_stocks"].dtype == pl.Float64
+    assert result["n_stocks"].to_list() == [494.0, 494.5]
+
+
+def test_returns_empty_dataframe_when_one_of_several_downloads_fails():
+    def download(url):
+        if "value" in url:
+            raise ConnectionError("connection refused")
+        return pl.DataFrame(
+            {"name": ["be_me"], "date": ["2020-01-31"], "ret": [0.01]}
+        )
+
+    manifest, file = _jkp_patches(download)
+    with (
+        manifest,
+        file,
+        pytest.warns(UserWarning, match="download or parsing failure"),
+    ):
+        result = download_data_jkp(factors=["be_me", "value"])
+
+    assert len(result) == 0
+
+
+def test_returns_empty_dataframe_when_one_of_several_files_is_empty():
+    def download(url):
+        if "value" in url:
+            return pl.DataFrame()
+        return pl.DataFrame(
+            {"name": ["be_me"], "date": ["2020-01-31"], "ret": [0.01]}
+        )
+
+    manifest, file = _jkp_patches(download)
+    with (
+        manifest,
+        file,
+        pytest.warns(UserWarning, match="download or parsing failure"),
+    ):
+        result = download_data_jkp(factors=["be_me", "value"])
+
+    assert len(result) == 0
+
+
+def test_names_every_unsupported_factor():
+    with patch(
+        "tidyfinance.download_open_source._fetch_jkp_availability",
+        return_value=_manifest(),
+    ):
+        with pytest.raises(ValueError, match="'nope', 'nada'"):
+            download_data_jkp(factors=["be_me", "nope", "nada"])
+
+
+def test_names_the_monthly_only_factors_of_a_daily_request():
+    with patch(
+        "tidyfinance.download_open_source._fetch_jkp_availability",
+        return_value=_manifest(),
+    ):
+        with pytest.raises(
+            ValueError, match="'aliq_mat' is only available at monthly"
+        ):
+            download_data_jkp(
+                region="frontier",
+                factors=["mkt", "aliq_mat"],
+                frequency="daily",
+            )
+
+
+def test_validates_the_factors_and_classification_types():
+    for factors in ([], ["be_me", None], 1):
+        with pytest.raises(ValueError, match="non-empty string or list"):
+            download_data_jkp(factors=factors)
+    with pytest.raises(ValueError, match="single string"):
+        download_data_jkp(dataset="industry", classification=["gics", "ff49"])
+
+
 # %% _build_jkp_url / _build_jkp_reference_url
 
 
