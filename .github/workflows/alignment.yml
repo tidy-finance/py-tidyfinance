@@ -1,0 +1,63 @@
+name: Alignment with r-tidyfinance
+
+# Runs the same cases in py-tidyfinance and in the latest release of
+# r-tidyfinance and compares the results and the function signatures.
+# Informational: a failure does not block merging unless the check is
+# made required in the branch protection rules.
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  alignment:
+    name: Compare with the latest r-tidyfinance release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Find the latest r-tidyfinance release
+        id: r-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --repo tidy-finance/r-tidyfinance --json tagName --jq .tagName)
+          echo "Comparing with r-tidyfinance $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Check out r-tidyfinance
+        uses: actions/checkout@v4
+        with:
+          repository: tidy-finance/r-tidyfinance
+          ref: ${{ steps.r-release.outputs.tag }}
+          path: r-tidyfinance
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install the R dependencies
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: r-tidyfinance
+          extra-packages: any::pkgload
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: '3.12'
+
+      - name: Sync dependencies
+        run: uv sync --all-extras --dev
+
+      - name: Run the alignment check
+        env:
+          R_TIDYFINANCE_PATH: ${{ github.workspace }}/r-tidyfinance
+        run: uv run python tests/alignment/run_all.py
