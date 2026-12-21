@@ -17,8 +17,8 @@ authors:
   - given-names: Patrick
     family-names: Weiss
     orcid: "https://orcid.org/0000-0002-9282-5872"
-version: 1.0.0
-date-released: "2026-10-26"
+version: 1.1.0
+date-released: "2026-12-20"
 license: MIT
 repository-code: "https://github.com/tidy-finance/py-tidyfinance"
 url: "https://python.tidy-finance.org"

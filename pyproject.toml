@@ -7,7 +7,7 @@ name = "tidyfinance"
 authors = [{name = "Christoph Frey", email = "christoph.frey@gmail.com"},
 	   {name = "Christoph Scheuch", email = "christoph@tidy-intelligence.com"},
        {name = "Stefan Voigt", email = "stefan.voigt@econ.ku.dk"},
-       {name = "Patrick Weiss"}
+       {name = "Patrick Weiss", email = "patrickw@ru.is"}
            ]
 version = "1.1.0"
 description = "Tidy Finance Helper Functions"
