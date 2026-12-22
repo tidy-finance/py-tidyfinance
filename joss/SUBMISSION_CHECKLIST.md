@@ -1,7 +1,8 @@
 # JOSS submission checklist
 
 Based on all author- and reviewer-facing pages of the JOSS documentation
-(https://joss.readthedocs.io, checked 5 November 2026): Submitting, Paper
+(https://joss.readthedocs.io, checked 5 November 2026, rechecked
+21 December 2026): Submitting, Paper
 format, Example paper, Policies, Reviewing for JOSS, Review criteria,
 Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 `[ ]` = open. Delete this file before the branch is submitted.
@@ -17,10 +18,10 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 - [x] Open-source practice signals: issues, pull requests, public
       discussion, **a CONTRIBUTING file, and stated support expectations**.
 - [x] Iterative development, not a one-time code dump. JOSS runs automated
-      checks on the commit distribution. The October 2026 work is
-      concentrated, so the history before it matters ("OK: bursty
-      activity" over 6+ months; "not acceptable: most commits in the last
-      few weeks").
+      checks on the commit distribution: "A recent repo dump or commits
+      concentrated into a short window fails this gate" (Editorial guide).
+      The October 2026 work is concentrated, so the history before it
+      matters.
 
 ## 2. Repository
 
@@ -56,8 +57,8 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       issue templates).
 - [x] How to get support (e.g., GitHub Discussions or issues).
 - [x] Link all three from the README.
-- [x] `CODE_OF_CONDUCT.md` (expected good practice; reviewers also
-      confirm the JOSS code of conduct).
+- [x] `CODE_OF_CONDUCT.md` (optional; not a JOSS requirement. The review
+      checklist only asks reviewers to confirm the JOSS code of conduct).
 - [x] `CITATION.cff` (optional; add the JOSS DOI after acceptance).
 
 ### 2.4 Collaboration evidence (reviewers check the commit history)
@@ -69,9 +70,10 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       state in the pre-review issue that both accounts are his.
 - [ ] Patrick Weiss has no commits; be ready to describe his
       contribution (design, specification, book) if reviewers ask.
-- [ ] Author list matches the contributions visible in the history; be
-      ready to explain non-code contributions (project direction counts,
-      funding or supervision alone does not).
+- [ ] Reviewers ask whether the author list "seem[s] appropriate and
+      complete"; be ready to explain non-code contributions ("active
+      project direction" counts; purely financial or organizational
+      contributions do not).
 - [x] Code review through pull requests and responses to issues are
       visible (merge via PRs, not only direct pushes to `main`).
 
@@ -95,14 +97,15 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 - [x] Title as plain text, no backticks.
 - [x] Authors with ORCIDs and affiliations (optional: `ror` IDs for the
       universities).
-- [ ] All co-authors agree to be listed and to be accountable for all
-      aspects of the work.
-- [ ] Confirm the corresponding author (currently Christoph Scheuch).
+- [x] All co-authors agree to be listed and to be accountable for all
+      aspects of the work (confirmed by Chris, 21 December 2026).
+- [ ] Corresponding author (currently Christoph Scheuch): not a JOSS
+      requirement found in the docs; keep or drop as the authors prefer.
 - [ ] Set `date` to the submission date (format: `5 November 2026`).
 
 ### 3.2 Length and required sections
 
-- [x] 750 to 1,750 words (currently about 1,655; little room left for
+- [x] 750 to 1,750 words (currently about 1,747; little room left for
       the co-authors' additions, so shorten elsewhere if needed).
 - [x] Summary for a diverse, non-specialist audience, without jargon.
 - [x] "Statement of need" with exactly this heading (EditorialBot checks
@@ -157,7 +160,8 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       (optional; URLs are given). Set them to the versions current at
       submission.
 - [ ] Update `frey.2026` once the R Journal decides.
-- [ ] Run `@editorialbot check references` after submission.
+- [ ] The editor runs `@editorialbot check references` (checks the DOIs);
+      fix any DOI it reports as invalid.
 - [ ] Cite all prior similar work; reviewers point out missing tools.
 
 ### 3.6 Research impact statement
@@ -173,9 +177,24 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       (Stefan, 5 November 2026).
 - [ ] Which of these courses use the Python package; course names and
       links.
+      Names, cut from the paper for length: Advanced Empirical Finance
+      (Copenhagen), Computational Finance (LUISS), Investment and Portfolio
+      Management (Aalborg University Business School), Financial Modeling
+      (University at Buffalo), Applied Bayesian Econometrics (Freiburg),
+      Statistik für Finanzmärkte mit Python (TU Chemnitz), Financial
+      Econometrics (CBS, Vienna, Cambridge).
 - [x] 30 to 45 master's theses at the University of Copenhagen (Stefan).
-- [ ] 3 to 5 papers that cite or use the packages, with full references
-      in `paper.bib` (Stefan).
+- [x] Published research citing or using the packages: added Handler,
+      Jankowitsch, and Weiss (2026, The Review of Asset Pricing Studies)
+      and Schwarz, Walter, and Weiss (2026, Journal of Financial and
+      Quantitative Analysis) to `paper.bib` and the paper (confirmed by
+      Chris). JOSS sets no number; "Multiple citations, documented
+      external users, ..." is rated "Good" (Review criteria).
+- [x] Published research by authors outside the team: Luger (2024, Journal
+      of Econometrics) and Byun, Kim, and Oh (2025, Journal of Futures
+      Markets) refer to Tidy Finance with R for CRSP data.
+- [ ] Confirm that the Handler and Schwarz papers cite the textbooks, as
+      the paper now says (Patrick Weiss).
 - [x] tidy-finance.org: about 50,000 unique visitors in 30 days
       (Christoph Scheuch); external blog authors (5 of 14 posts).
 - [x] Factor library: 4,418 Hugging Face downloads in the last month
@@ -210,10 +229,16 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 
 - [x] Danish Finance Institute (Stefan Voigt), with no role of the sponsor.
 - [ ] Funding of the other authors, or a statement that there was none.
+- [ ] Stefan's CV lists a 2024 Data Lab grant (25,000 DKK) for "the modular
+      risk factor library that extends the Tidy Finance ecosystem". JOSS:
+      "acknowledge all sources of financial support". Stefan to confirm
+      the funder and whether to add it.
 
 ## 4. Submission form (https://joss.theoj.org/papers/new)
 
-- [ ] Repository URL, branch `joss-paper`, software version.
+- [ ] Repository URL and branch `joss-paper`. The version is set later by
+      the editor (`@editorialbot set v... as version`). The form fields
+      themselves were not checked.
 - [ ] Disclose related publications: the R Journal submission on the R
       package (`frey.2026`), and explain how the JOSS paper differs.
 - [ ] Conflicts of interest of all authors (financial, personal,
@@ -227,16 +252,17 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 - [ ] Reviewers file issues in this repository; fix them there and link
       back to the review issue. Acknowledge reviewer contributions.
 - [ ] Regenerate the proof after changes with `@editorialbot generate pdf`
-      (command on the first line of a comment).
+      (listed as an editor step in the Editorial guide).
 - [ ] No AI for conversations with editors or reviewers (translation
       only).
 
-## 6. After acceptance
+## 6. End of review and after acceptance
 
 - [ ] New tagged release if the software changed during review.
-- [ ] Archive the release on Zenodo (or figshare) and get a DOI. The
-      archive title and author list must match the paper; explain any
-      difference.
+- [ ] Archive the release on Zenodo (or figshare) and get a DOI; JOSS
+      requires this "before we accept the submission" (Policies). The
+      archive author list "should match" the paper; the editor checks the
+      title and author list.
 - [ ] Post the version number and the archive DOI in the review issue.
 - [ ] Proof-read the final proof (author list changes after publication
       are hard).
