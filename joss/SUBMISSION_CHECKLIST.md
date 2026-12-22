@@ -190,7 +190,7 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       Quantitative Analysis) to `paper.bib` and the paper (confirmed by
       Chris). JOSS sets no number; "Multiple citations, documented
       external users, ..." is rated "Good" (Review criteria).
-- [x] Published research by authors outside the team: Luger (2024, Journal
+- [x] Published research by authors outside the team: Luger (2025, Journal
       of Econometrics) and Byun, Kim, and Oh (2025, Journal of Futures
       Markets) refer to Tidy Finance with R for CRSP data.
 - [ ] Confirm that the Handler and Schwarz papers cite the textbooks, as
