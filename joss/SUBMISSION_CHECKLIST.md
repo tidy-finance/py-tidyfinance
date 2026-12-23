@@ -68,8 +68,6 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       about 220 commits) submits from `chf77`.
 - [ ] Add the name "Christoph Frey" to the `chf77` GitHub profile, and
       state in the pre-review issue that both accounts are his.
-- [ ] Patrick Weiss has no commits; be ready to describe his
-      contribution (design, specification, book) if reviewers ask.
 - [ ] Reviewers ask whether the author list "seem[s] appropriate and
       complete"; be ready to explain non-code contributions ("active
       project direction" counts; purely financial or organizational
@@ -99,13 +97,12 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       universities).
 - [x] All co-authors agree to be listed and to be accountable for all
       aspects of the work (confirmed by Chris, 21 December 2026).
-- [ ] Corresponding author (currently Christoph Scheuch): not a JOSS
-      requirement found in the docs; keep or drop as the authors prefer.
+- [x] Corresponding author: Christoph Frey (decided 22 December 2026).
 - [ ] Set `date` to the submission date (format: `5 November 2026`).
 
 ### 3.2 Length and required sections
 
-- [x] 750 to 1,750 words (currently about 1,747; little room left for
+- [x] 750 to 1,750 words (currently about 1,743; little room left for
       the co-authors' additions, so shorten elsewhere if needed).
 - [x] Summary for a diverse, non-specialist audience, without jargon.
 - [x] "Statement of need" with exactly this heading (EditorialBot checks
@@ -113,15 +110,15 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 - [x] State of the field with a "build vs. contribute" justification.
 - [x] Software design: trade-offs, architecture, why it matters.
 - [ ] Research impact statement with evidence (see 3.6).
-- [ ] AI usage disclosure complete (see 3.7).
+- [x] AI usage disclosure complete (see 3.7).
 - [x] Acknowledgements section.
 - [x] Ends with a "References" heading.
 
 ### 3.3 Claims to verify (reviewers confirm functional and performance claims)
 
-- [x] "338 datasets from 16 providers" (count with
-      `list_supported_datasets()` on 1.1.0: 338 rows, 17 domains, 16 without
-      "Pseudo Data"; recount if the version changes before submission).
+- [x] "333 datasets from 16 providers" (count with
+      `list_supported_datasets()` on 1.1.0, both without "Pseudo Data": 338
+      rows and 17 domains including it; recount if the version changes before submission).
 - [x] Open Asset Pricing: "212 cross-sectional signals" and "written in
       Python since version 2.0" (openassetpricing.com: 212 predictors;
       signals translated to Python in the October 2025 release, v2.0.0).
@@ -129,7 +126,8 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       without a performance claim.
 - [x] Default screen timing (`timing='formation'`, warning for
       `'every_period'`) matches the code.
-- [ ] Code example runs on `"Pseudo Data"` with the submitted version.
+- [x] Code example runs on `"Pseudo Data"` with the submitted version
+      (checked with 1.1.0 on 22 December 2026; rerun if the version changes).
 - [ ] The paper reports no numerical results. If any are added, reviewers
       must be able to reproduce them, including access to the data, so
       WRDS-only results do not work (data sharing policy).
@@ -148,10 +146,10 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       names numpy.
 - [x] DOIs added: `fama.2023` (SSRN 4629613), `walter.2024`
       (SSRN 4164117), polars (Zenodo concept DOI).
-- [ ] `walter.2024`: SSRN 4164117 circulated as "Non-Standard Errors in
+- [x] `walter.2024`: SSRN 4164117 circulated as "Non-Standard Errors in
       Portfolio Sorts" (2022); confirm with Patrick Weiss that "Methodological
       Uncertainty in Portfolio Sorts" (2024) is the current title of the
-      same paper.
+      same paper (confirmed by Chris, 23 December 2026).
 - [x] All in-text citations exist in `paper.bib`; no unused or duplicate
       entries.
 - [x] Full venue names, no abbreviations.
@@ -159,7 +157,9 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 - [ ] Versions for wrds, yfinance, linearmodels, and pandas-datareader
       (optional; URLs are given). Set them to the versions current at
       submission.
-- [ ] Update `frey.2026` once the R Journal decides.
+- [x] `frey.2026` updated to the R Journal article (RJ-2026-077, 18(4)).
+- [ ] Check that the DOI 10.32614/RJ-2026-077 resolves before submission (404 on
+      22 December 2026, article still at proof stage).
 - [ ] The editor runs `@editorialbot check references` (checks the DOIs);
       fix any DOI it reports as invalid.
 - [ ] Cite all prior similar work; reviewers point out missing tools.
@@ -168,15 +168,15 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 
 - [x] Book claim fixed: usage is attributed to tidy-finance.org, not the
       book.
-- [x] PyPI downloads with source and date (17,451 by 5 November 2026,
+- [x] PyPI downloads with source and date (21,536 by 22 December 2026,
       pepy.tech, including automated installs; pypistats.org shows about
       540 per month without mirrors).
 - [x] Copenhagen course Advanced Empirical Finance (setup page has
       students install and test the package).
 - [x] Courses at CBS, University of Vienna, and Cambridge added
       (Stefan, 5 November 2026).
-- [ ] Which of these courses use the Python package; course names and
-      links.
+- [x] Which of these courses use the Python package: not specified in the
+      paper; the courses use the book (Chris, 22 December 2026).
       Names, cut from the paper for length: Advanced Empirical Finance
       (Copenhagen), Computational Finance (LUISS), Investment and Portfolio
       Management (Aalborg University Business School), Financial Modeling
@@ -193,46 +193,43 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
 - [x] Published research by authors outside the team: Luger (2025, Journal
       of Econometrics) and Byun, Kim, and Oh (2025, Journal of Futures
       Markets) refer to Tidy Finance with R for CRSP data.
-- [ ] Confirm that the Handler and Schwarz papers cite the textbooks, as
-      the paper now says (Patrick Weiss).
+- [x] Confirm that the Handler and Schwarz papers cite the textbooks, as
+      the paper now says (confirmed by Chris, 23 December 2026).
 - [x] tidy-finance.org: about 50,000 unique visitors in 30 days
       (Christoph Scheuch); external blog authors (5 of 14 posts).
-- [x] Factor library: 4,418 Hugging Face downloads in the last month
-      (Stefan).
+- [x] Factor library: 22,333 Hugging Face downloads since March 2026 (field
+      `downloadsAllTime` of the Hugging Face API, 23 December 2026).
 - [x] BSE summer school and VGSF reproducible research workshop
       (2024, 2025) added with links (confirmed by Chris, 6 November 2026).
 - [x] Non-author issues and pull requests mentioned (Goyal-Welch fix by
       burksooner, PRs #75/#76; issue #80 by EcoFin; contributors
       BrightBlu and MA-Austin-Burks).
-- [x] R package as context: 22,969 CRAN downloads since January 2024
-      (cranlogs, to 4 November 2026); factor library available in both.
+- [x] R package as context: 25,073 CRAN downloads since January 2024
+      (cranlogs, to 21 December 2026); factor library available in both.
 - [x] Public numbers linked in the paper: PyPI (pepy.tech), CRAN
       (cranlogs), factor library (Hugging Face dataset page, 30-day
       count), Copenhagen course, blog.
-- [ ] Numbers without a public source: about 50,000 visitors of
-      tidy-finance.org (site analytics) and 30 to 45 theses (KU). Keep the
-      evidence ready in case the editor asks.
 - [ ] Update all numbers and dates on the submission date.
 
 ### 3.7 AI usage disclosure
 
-- [ ] Tools and models with versions, and where they were used (code,
+- [x] Tools and models with versions, and where they were used (code,
       tests, docs, paper text).
-- [ ] Nature and scope of the assistance.
-- [ ] How the quality and correctness of AI-assisted output was verified.
-- [ ] Statement that the authors reviewed, edited, and validated all
+- [x] Nature and scope of the assistance.
+- [x] How the quality and correctness of AI-assisted output was verified.
+- [x] Statement that the authors reviewed, edited, and validated all
       AI-assisted output and made the core design decisions.
-- [ ] Every author confirms and adds other tools (e.g., GitHub Copilot).
-      An incomplete disclosure counts as an ethical breach.
+- [x] Every author confirms and adds other tools (e.g., GitHub Copilot).
+      An incomplete disclosure counts as an ethical breach. (Confirmed by
+      Chris, 22 December 2026.)
 
 ### 3.8 Acknowledgements
 
 - [x] Danish Finance Institute (Stefan Voigt), with no role of the sponsor.
-- [ ] Funding of the other authors, or a statement that there was none.
-- [ ] Stefan's CV lists a 2024 Data Lab grant (25,000 DKK) for "the modular
-      risk factor library that extends the Tidy Finance ecosystem". JOSS:
-      "acknowledge all sources of financial support". Stefan to confirm
-      the funder and whether to add it.
+- [x] Funding of the other authors, or a statement that there was none
+      (all sources are named; confirmed by Chris, 22 December 2026).
+- [x] DFF grant 10.46540/6243-00017B covers the JOSS paper, and the 2024 Data
+      Lab grant is acknowledged (confirmed by Chris, 22 December 2026).
 
 ## 4. Submission form (https://joss.theoj.org/papers/new)
 
@@ -241,8 +238,9 @@ Review checklist, Editorial guide, and EditorialBot. `[x]` = done,
       themselves were not checked.
 - [ ] Disclose related publications: the R Journal submission on the R
       package (`frey.2026`), and explain how the JOSS paper differs.
-- [ ] Conflicts of interest of all authors (financial, personal,
-      professional), or a statement that there are none.
+- [x] Conflicts of interest of all authors (financial, personal,
+      professional), or a statement that there are none: none (confirmed by
+      Chris, 22 December 2026). State this in the form.
 - [ ] Optional: preferred editor; suggested reviewers (do not @-tag them).
 
 ## 5. During review (public GitHub issue in openjournals/joss-reviews)

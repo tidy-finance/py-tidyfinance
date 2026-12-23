@@ -1,7 +1,7 @@
 """Check that the dataset count in joss/paper.md matches the package.
 
 The paper says "N datasets from M providers". N is the number of rows of
-list_supported_datasets(), and M the number of its domains without
+list_supported_datasets(), and M the number of its domains, both without
 "Pseudo Data", which is simulated. Exits with status 1 if the paper
 differs from the package.
 """
@@ -19,9 +19,13 @@ if match is None:
 paper_datasets = int(match.group(1).replace(",", ""))
 paper_providers = int(match.group(2))
 
-datasets = tf.list_supported_datasets()
-n_datasets = len(datasets)
-n_providers = len(set(datasets["domain"]) - {"Pseudo Data"})
+domains = [
+    domain
+    for domain in tf.list_supported_datasets()["domain"]
+    if domain != "Pseudo Data"
+]
+n_datasets = len(domains)
+n_providers = len(set(domains))
 
 print(
     f"Paper: {paper_datasets} datasets from {paper_providers} providers. "
