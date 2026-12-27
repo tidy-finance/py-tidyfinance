@@ -2629,7 +2629,7 @@ def download_data_stambaugh_yuan(
     return processed_data
 
 
-_JKP_BASE_URL = "https://jkpfactors-data.s3.amazonaws.com"
+_JKP_BASE_URL = "https://data.jkpfactors.com"
 
 
 def _fetch_jkp_availability(max_tries: int = 3) -> dict:
@@ -2737,7 +2737,7 @@ def _build_jkp_url(
     dataset: str, region: str, selector: str, frequency: str, weighting: str
 ) -> str:
     """
-    Build the S3 download URL for a Global Factor Data archive.
+    Build the download URL for a Global Factor Data archive.
 
     Parameters
     ----------
