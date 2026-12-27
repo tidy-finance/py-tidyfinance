@@ -2784,7 +2784,7 @@ def _build_jkp_url(
 
 def _build_jkp_reference_url(dataset: str, frequency: str) -> str:
     """
-    Build the S3 download URL for a Global Factor Data reference file.
+    Build the download URL for a Global Factor Data reference file.
 
     Parameters
     ----------
