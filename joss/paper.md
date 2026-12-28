@@ -43,11 +43,11 @@ Researchers in finance study why some stocks earn higher returns than others. To
 
 Building a factor takes three steps: collecting and cleaning stock returns and company accounting data, measuring each firm's characteristic using only information that was public at the time, and forming the portfolios. Each step involves multiple decisions, such as which stocks to include, how long to wait until accounting data are public, and how to weight stocks within a portfolio. These decisions change the results, yet published factors rarely come with the code that made them.
 
-`tidyfinance` is a Python package that implements the three steps as functions. It downloads and cleans data from the main sources of academic research in finance, prepares characteristics with explicit timing, forms portfolios, and estimates the return premium of a characteristic. Decisions are explicit, documented arguments, so any change is visible in the code. A companion R package of the same name shares the interface [@tidyfinance.r; @frey.2026].
+`tidyfinance` is a Python package with functions for all three steps. It downloads and cleans financial data, measures firm characteristics with explicit timing, forms portfolios, and estimates the return premium of a characteristic. Decisions are explicit, documented arguments, so any change is visible in the code. A companion R package of the same name shares the interface [@tidyfinance.r; @frey.2026].
 
 # Statement of need
 
-Researchers who want to reproduce or modify a published factor usually rebuild its construction from scratch. Ken French's Data Library, the most widely used factor source, publishes returns without the code that produced them [@fama.2023], and most projects that do publish code release fixed scripts [@chen.2022; @jensen.2023]. Yet construction choices change results. @hou.2020, @soebhag.2024, and @scheuch.2026 show that reasonable changes to breakpoints, filters, and weights change portfolio-sort results materially, and @akey.2026 show that the returns in Ken French's library change when its method changes.
+Researchers who want to reproduce or modify a published factor usually rebuild its construction from scratch. Ken French's Data Library, the most widely used factor source, publishes returns without the code that produced them [@fama.2023], and most projects that do publish code release fixed scripts [@chen.2022; @jensen.2023]. Yet construction choices matter. Changes to breakpoints, filters, and weights materially affect portfolio returns [@hou.2020; @soebhag.2024; @scheuch.2026], and changes to the method have altered the returns in Ken French's library [@akey.2026].
 
 `tidyfinance` is for researchers, PhD students, and instructors who want to build factors in Python in a transparent way. This work starts with raw data, usually stock returns from the Center for Research in Security Prices (CRSP) and accounting data from Compustat, both accessed through Wharton Research Data Services (WRDS). The package downloads and cleans these data, so users do not have to write their own SQL and cleaning code. Users then build the factor by setting arguments, and change one argument to test a different choice. Beyond CRSP and Compustat, the package also standardizes access to corporate bond data (TRACE, FISD), FRED, and other providers.
 
@@ -65,7 +65,7 @@ The package is built around the three steps of constructing a factor. Each step 
 
 **Step 1: Collecting and cleaning data.** A factor combines data from several sources, each with its own format and errors. `download_data()` therefore gives access to 333 datasets from 16 providers through one function and applies the cleaning rules that are standard in the literature. For example, it includes the final return of a stock that leaves the exchange [@bali.2016], and it removes erroneous bond trades [@dicknielsen.2009]. All monthly data are dated to the first of the month, so different sources can be combined easily. Because CRSP and Compustat require a subscription, the package can also simulate both, so that students and reviewers can run the full workflow without access.
 
-**Step 2: Measuring the characteristic.** With clean data, users compute the characteristic by which they want to sort stocks, such as the growth of a firm's assets. Here, timing matters. Firms publish their annual accounts months after the fiscal year ends, so using the numbers too early would give the portfolio information that no investor had at the time. The package therefore makes the time lag an explicit choice: users set it themselves or apply the rule of @fama.1993, which uses the accounts of a fiscal year from July of the following year.
+**Step 2: Measuring the characteristic.** With clean data, users compute the characteristic by which they sort stocks, such as the growth of a firm's assets. Here, timing matters. Firms publish their annual accounts months after the fiscal year ends, so using them too early would introduce information unavailable to investors at the time. The package therefore lets users set the lag themselves or follow @fama.1993, who use annual accounts from July of the following year.
 
 **Step 3: Forming portfolios.** Once each stock has a characteristic, `implement_portfolio_sort()` sorts the stocks into portfolios and computes the portfolio returns. Its arguments cover how many portfolios to form, which stocks to include, how to weight them, and how often to update the portfolios. We accept a long list of arguments because hidden choices make published factors hard to reproduce. Removing a stock because its price drops later would bring future information into the portfolio, so by default such filters apply only when the portfolios are formed. Finally, `estimate_fama_macbeth()` runs the regressions of @fama.1973 with standard errors that account for autocorrelation [@newey.1987].
 
@@ -81,12 +81,10 @@ end_date = "2025-12-31"
 
 # Step 1: Collect and clean the data
 crsp = tf.download_data(
-    domain, "crsp_monthly", add_ccm_links=True,
-    start_date=start_date, end_date=end_date
+    domain, "crsp_monthly", start_date, end_date, add_ccm_links=True
 )
 compustat = tf.download_data(
-    domain, "compustat_annual",
-    start_date=start_date, end_date=end_date
+    domain, "compustat_annual", start_date, end_date
 ).select("gvkey", "date", "at")
 
 # Step 2: Measure the characteristic
