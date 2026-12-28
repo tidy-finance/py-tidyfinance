@@ -2629,7 +2629,7 @@ def download_data_stambaugh_yuan(
     return processed_data
 
 
-_JKP_BASE_URL = "https://jkpfactors-data.s3.amazonaws.com"
+_JKP_BASE_URL = "https://data.jkpfactors.com"
 
 
 def _fetch_jkp_availability(max_tries: int = 3) -> dict:
@@ -2737,7 +2737,7 @@ def _build_jkp_url(
     dataset: str, region: str, selector: str, frequency: str, weighting: str
 ) -> str:
     """
-    Build the S3 download URL for a Global Factor Data archive.
+    Build the download URL for a Global Factor Data archive.
 
     Parameters
     ----------
@@ -2784,7 +2784,7 @@ def _build_jkp_url(
 
 def _build_jkp_reference_url(dataset: str, frequency: str) -> str:
     """
-    Build the S3 download URL for a Global Factor Data reference file.
+    Build the download URL for a Global Factor Data reference file.
 
     Parameters
     ----------
@@ -2950,7 +2950,7 @@ def download_data_jkp(
     `Global Factor Data <https://jkpfactors.com/data>`_, the public data
     library accompanying Jensen, Kelly, and Pedersen (2023). The data
     are stored as zipped CSV files (and a few plain CSV reference
-    files) in a public AWS S3 bucket. For the factor, portfolio, and
+    files) at ``data.jkpfactors.com``. For the factor, portfolio, and
     industry products the function validates the requested selection
     against the library's live availability manifest, then downloads
     the matching archive, unzips it, aligns monthly dates to the
