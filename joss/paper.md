@@ -33,7 +33,7 @@ affiliations:
     index: 4
   - name: Department of Business and Economics, Reykjavík University, Iceland
     index: 5
-date: 27 October 2026
+date: 28 December 2026
 bibliography: paper.bib
 ---
 
@@ -67,7 +67,7 @@ The package is built around the three steps of constructing a factor. Each step 
 
 **Step 2: Measuring the characteristic.** With clean data, users compute the characteristic by which they want to sort stocks, such as the growth of a firm's assets. Here, timing matters. Firms publish their annual accounts months after the fiscal year ends, so using the numbers too early would give the portfolio information that no investor had at the time. The package therefore makes the time lag an explicit choice: users set it themselves or apply the rule of @fama.1993, which uses the accounts of a fiscal year from July of the following year.
 
-**Step 3: Forming portfolios.** Once each stock has a characteristic, `implement_portfolio_sort()` sorts the stocks into portfolios and computes the portfolio returns. Its arguments cover how many portfolios to form, which stocks to include, how to weight them, and how often to update the portfolios. We accept a long list of arguments because hidden choices make published factors hard to reproduce. The choice of stocks needs special care: removing a stock because its price drops later would bring future information into the portfolio, so by default such filters apply only when the portfolios are formed. In addition to portfolio sorts, `estimate_fama_macbeth()` runs the regressions of @fama.1973 with standard errors that account for autocorrelation [@newey.1987].
+**Step 3: Forming portfolios.** Once each stock has a characteristic, `implement_portfolio_sort()` sorts the stocks into portfolios and computes the portfolio returns. Its arguments cover how many portfolios to form, which stocks to include, how to weight them, and how often to update the portfolios. We accept a long list of arguments because hidden choices make published factors hard to reproduce. The choice of stocks needs special care: removing a stock because its price drops later would bring future information into the portfolio, so by default such filters apply only when the portfolios are formed. Finally, `estimate_fama_macbeth()` runs the regressions of @fama.1973 with standard errors that account for autocorrelation [@newey.1987].
 
 The code below puts the three steps together and builds an asset growth factor after @cooper.2008. It runs on simulated data. Setting `domain` to `"WRDS"` switches to the original data.
 
@@ -81,43 +81,35 @@ end_date = "2025-12-31"
 
 # Step 1: Collect and clean the data
 crsp = tf.download_data(
-    domain,
-    "crsp_monthly",
-    start_date=start_date,
-    end_date=end_date,
-    add_ccm_links=True,
+    domain, "crsp_monthly", add_ccm_links=True,
+    start_date=start_date, end_date=end_date
 )
 compustat = tf.download_data(
-    domain,
-    "compustat_annual",
-    start_date=start_date,
-    end_date=end_date,
-    additional_columns=["at"],
+    domain, "compustat_annual",
+    start_date=start_date, end_date=end_date
 ).select("gvkey", "date", "at")
 
 # Step 2: Measure the characteristic
 signal = (
     tf.add_lagged_columns(compustat, cols="at", lag="1y", by="gvkey")
-    .with_columns(asset_growth=pl.col("at") / pl.col("at_lag") - 1)
+    .select("gvkey", "date", asset_growth=pl.col("at") / pl.col("at_lag") - 1)
     .filter(pl.col("asset_growth").is_finite())
-    .select("gvkey", "date", "asset_growth")
 )
 sorting_data = tf.join_lagged_values(
     crsp, signal, id_keys="gvkey", ff_adjustment=True
 )
 
 # Step 3: Form portfolios
-options = tf.portfolio_sort_options(
-    breakpoint_options_main=tf.breakpoint_options(
-        n_portfolios=5, breakpoints_exchanges="NYSE"
-    )
-)
 portfolios = tf.implement_portfolio_sort(
     sorting_data,
     sorting_variables="asset_growth",
     sorting_method="univariate",
     rebalancing_month=7,
-    portfolio_sort_options=options,
+    portfolio_sort_options=tf.portfolio_sort_options(
+        breakpoint_options_main=tf.breakpoint_options(
+            n_portfolios=5, breakpoints_exchanges="NYSE"
+        )
+    ),
 )
 factor = tf.compute_long_short_returns(portfolios, direction="bottom_minus_top")
 ```
@@ -130,7 +122,7 @@ The Python and R packages follow the same specification, and automated tests che
 
 # Research impact statement
 
-`tidyfinance` has been on PyPI since March 2025 and has been downloaded more than 22,000 times ([pepy.tech](https://pepy.tech/projects/tidyfinance), including automated installations). Its R counterpart [@tidyfinance.r], which shares the specification, has been downloaded more than 25,000 times from CRAN since March 2024 ([cranlogs](https://cranlogs.r-pkg.org/downloads/total/2024-01-01:2026-12-21/tidyfinance)). Courses at at least ten universities teach using Tidy Finance (Copenhagen, LUISS, Aalborg, Buffalo, Freiburg, TU Chemnitz, Copenhagen Business School, HU Berlin, WU Vienna, and Cambridge), as do the [Barcelona School of Economics summer school](https://web.archive.org/web/20260520040909/https://bse.eu/summer-school/data-science-finance/tidy-finance-reproducible-research-in-data-science) and a [PhD workshop](https://www.vgsf.ac.at/reproducible-research-workflows-workshop/) at the Vienna Graduate School of Finance (2024, 2025, and 2026). In addition, 30 to 45 master's theses at the University of Copenhagen have used it. It was also presented at [PyCon DE & PyData 2026](https://2026.pycon.de/talks/XGL37G/).
+`tidyfinance` has been on PyPI since March 2025 and has been downloaded more than 22,000 times ([pepy.tech](https://pepy.tech/projects/tidyfinance), including automated installations). Its R counterpart [@tidyfinance.r] has been downloaded more than 25,000 times from CRAN since March 2024 ([cranlogs](https://cranlogs.r-pkg.org/downloads/total/2024-01-01:2026-12-21/tidyfinance)). At least ten universities teach using Tidy Finance (Copenhagen, LUISS, Aalborg, Buffalo, Freiburg, TU Chemnitz, Copenhagen Business School, HU Berlin, WU Vienna, and Cambridge), as do the [Barcelona School of Economics summer school](https://web.archive.org/web/20260520040909/https://bse.eu/summer-school/data-science-finance/tidy-finance-reproducible-research-in-data-science) and a [PhD workshop](https://www.vgsf.ac.at/reproducible-research-workflows-workshop/) at the Vienna Graduate School of Finance (2024, 2025, and 2026). In addition, 30 to 45 master's theses at the University of Copenhagen have used it. It was also presented at [PyCon DE & PyData 2026](https://2026.pycon.de/talks/XGL37G/).
 
 Tidy Finance is cited in published research by others, including articles in the *Journal of Econometrics* [@luger.2025], the *Journal of Futures Markets* [@byun.2025], and *Finance Research Open* [@fan.2026]. We also draw on it in our own research, with articles in the *Journal of Financial and Quantitative Analysis* [@schwarz.2026] and *The Review of Asset Pricing Studies* [@handler.2026], and with working papers on the return premium of construction choices [@scheuch.2026], their role in asset pricing models [@gruber.2026], and the estimation of covariance matrices [@happersberger.2026].
 
@@ -138,7 +130,7 @@ Tidy Finance is cited in published research by others, including articles in the
 
 # AI usage disclosure
 
-We used generative AI while developing the package and writing its documentation and this paper. The tools were Claude (Opus 4.8 to 5.6, Sonnet 5, and Fable 5) and GitHub Copilot. For the code, they helped with drafting, refactoring, writing tests, and code review. For the documentation and this paper, they helped with drafting and editing. We made all design decisions and reviewed, edited, and validated all AI-assisted code and text. We checked the correctness of the code with the unit tests and the comparison with the R package.
+We used generative AI while developing the package and writing its documentation and this paper. The tools were Claude (Opus 4.8 to 5.6, Sonnet 5, and Fable 5), GitHub Copilot, and OpenAI Codex. For the code, they helped with drafting, refactoring, writing tests, and code review. For the documentation and this paper, they helped with drafting and editing. We made all design decisions and reviewed, edited, and validated all AI-assisted code and text. We checked the correctness of the code with the unit tests and the comparison with the R package.
 
 # Acknowledgements
 
