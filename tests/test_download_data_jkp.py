@@ -310,7 +310,7 @@ def test_returns_empty_dataframe_when_the_manifest_is_unavailable():
         "tidyfinance.download_open_source._fetch_jkp_availability",
         side_effect=Exception("boom"),
     ):
-        with pytest.warns(UserWarning, match="download failure"):
+        with pytest.warns(UserWarning, match="download or parsing failure"):
             result = download_data_jkp()
 
     assert isinstance(result, pl.DataFrame)
@@ -555,7 +555,7 @@ def test_list_supported_jkp_factors_returns_empty_dataframe_on_failure():
         "tidyfinance.download_open_source._fetch_jkp_availability",
         side_effect=Exception("boom"),
     ):
-        with pytest.warns(UserWarning, match="download failure"):
+        with pytest.warns(UserWarning, match="download or parsing failure"):
             result = list_supported_jkp_factors()
 
     assert isinstance(result, pl.DataFrame)

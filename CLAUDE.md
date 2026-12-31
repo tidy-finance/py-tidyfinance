@@ -86,8 +86,8 @@ This project uses `uv`.
 ```bash
 uv run pytest                 # run the test suite (tests/test_*.py)
 uv run pytest tests/test_core.py
-uv run ruff check .           # lint
-uv run ruff format .          # format
+uvx ruff@0.17.8 check .              # lint
+uvx ruff@0.17.8 format .             # format
 ```
 
 Every public function should have a matching `tests/test_<name>.py`.

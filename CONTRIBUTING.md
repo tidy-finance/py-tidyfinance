@@ -57,8 +57,8 @@ names and defaults.
 
    ```bash
    uv run pytest
-   uvx ruff check .
-   uvx ruff format .
+   uvx ruff@0.17.8 check .
+   uvx ruff@0.17.8 format .
    ```
 
 6. Add an entry to `CHANGELOG.md` under `## Unreleased`.

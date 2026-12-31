@@ -150,7 +150,7 @@ def test_aborts_on_unsupported_dataset(dataset):
 def test_returns_empty_dataframe_after_download_failure():
     with (
         _patch_read(ConnectionError("HTTP 404")),
-        pytest.warns(UserWarning, match="due to download failure"),
+        pytest.warns(UserWarning, match="due to a download or parsing failure"),
     ):
         result = download_data_baker_wurgler()
 
@@ -180,10 +180,40 @@ def test_reads_the_data_sheet_of_the_excel_file(xlsx):
                     "employ",
                     "cpi",
                 ],
-                [196507, -0.5, None, 1, 2, 3, 4, 0.1, 20, 30, 40, 50, 0,
-                 60000, 31.5],
-                [196508, 0, 0.1, 1, 2, 3, 4, 0.1, 20, 30, 40, 50, 0, 60000,
-                 31.5],
+                [
+                    196507,
+                    -0.5,
+                    None,
+                    1,
+                    2,
+                    3,
+                    4,
+                    0.1,
+                    20,
+                    30,
+                    40,
+                    50,
+                    0,
+                    60000,
+                    31.5,
+                ],
+                [
+                    196508,
+                    0,
+                    0.1,
+                    1,
+                    2,
+                    3,
+                    4,
+                    0.1,
+                    20,
+                    30,
+                    40,
+                    50,
+                    0,
+                    60000,
+                    31.5,
+                ],
             ],
         }
     )

@@ -376,7 +376,7 @@ def list_supported_jkp_factors(
         availability = _fetch_jkp_availability()
     except Exception:
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )

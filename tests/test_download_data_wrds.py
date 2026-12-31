@@ -16,7 +16,10 @@ from tidyfinance.supported_datasets import _is_legacy_type  # noqa: E402
 
 def test_wrds_helper_functions_validate_inputs():
     """Test WRDS helper functions validate inputs."""
-    from tidyfinance.supported_datasets import _check_supported_dataset_wrds, _is_legacy_type_wrds  # noqa: E402
+    from tidyfinance.supported_datasets import (
+        _check_supported_dataset_wrds,
+        _is_legacy_type_wrds,
+    )  # noqa: E402
 
     assert _is_legacy_type_wrds("wrds_crsp_monthly")
     assert not _is_legacy_type_wrds("crsp_monthly")

@@ -292,7 +292,7 @@ def test_invalid_database_raises():
 def test_supported_datasets_registered():
     """FRED-MD and FRED-QD are discoverable via list_supported_datasets (under the FRED domain)."""
     datasets = list_supported_datasets()
-    fred = datasets[datasets["domain"] == "FRED"]
+    fred = datasets.filter(datasets["domain"] == "FRED")
     assert {"FRED-MD", "FRED-QD"} <= set(fred["type"])
 
 

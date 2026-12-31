@@ -94,12 +94,14 @@ def test_ff_adjustment_updates_in_july_for_every_fiscal_year_end():
     in_window = pl.col("date").is_between(
         dt.date(2021, 7, 1), dt.date(2022, 6, 1)
     )
-    assert result.filter(in_window & (pl.col("id") == "dec"))[
-        "x"
-    ].to_list() == [1] * 12
-    assert result.filter(in_window & (pl.col("id") == "jun"))[
-        "x"
-    ].to_list() == [2] * 12
+    assert (
+        result.filter(in_window & (pl.col("id") == "dec"))["x"].to_list()
+        == [1] * 12
+    )
+    assert (
+        result.filter(in_window & (pl.col("id") == "jun"))["x"].to_list()
+        == [2] * 12
+    )
     assert result.filter(~in_window)["x"].is_null().all()
 
 
@@ -161,8 +163,6 @@ def test_min_lag_and_max_lag_are_required_without_ff_adjustment():
     )
     with pytest.raises(ValueError, match="required"):
         join_lagged_values(orig, new, id_keys="id", min_lag="1mo")
-
-
 
 
 def test_error_when_id_keys_is_not_a_character_vector():
@@ -333,9 +333,7 @@ def test_warns_when_new_data_has_year_and_ff_adjustment_is_true():
         }
     )
     with pytest.warns(UserWarning, match="overwrites.*'_year'"):
-        result = join_lagged_values(
-            orig, new, id_keys="id", ff_adjustment=True
-        )
+        result = join_lagged_values(orig, new, id_keys="id", ff_adjustment=True)
     assert result.columns == ["id", "date", "bm"]
     assert result["bm"].to_list() == [None, 0.5]
 
