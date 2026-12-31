@@ -485,6 +485,16 @@ def download_data_factors_ff(
             file_url, start_date=start_date, end_date=end_date
         )
         value_cols = raw_downloaded.columns[1:]
+        raw_downloaded = raw_downloaded.with_columns(
+            [
+                pl.when((pl.col(c) == -99.99) | (pl.col(c) == -999))
+                .then(None)
+                .otherwise(pl.col(c))
+                .alias(c)
+                for c in value_cols
+                if raw_downloaded.schema[c].is_numeric()
+            ]
+        )
         if not _is_breakpoints_ff(dataset):
             raw_downloaded = raw_downloaded.with_columns(
                 [pl.col(c) / 100 for c in value_cols]
@@ -498,16 +508,6 @@ def download_data_factors_ff(
                 )
                 for c in raw_downloaded.columns
             }
-        )
-        raw_data = raw_data.with_columns(
-            [
-                pl.when((pl.col(c) == -99.99) | (pl.col(c) == -999))
-                .then(None)
-                .otherwise(pl.col(c))
-                .alias(c)
-                for c in raw_data.columns
-                if c != "date" and raw_data.schema[c].is_numeric()
-            ]
         )
         raw_data = raw_data.select(
             ["date"] + [col for col in raw_data.columns if col != "date"]

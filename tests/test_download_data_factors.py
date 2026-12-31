@@ -128,6 +128,24 @@ def test_download_data_factors_ff_deprecated_type_warns():
             download_data_factors_ff(type="factors_ff3_monthly")
 
 
+def test_download_data_factors_ff_missing_value_codes_become_null():
+    """Test download_data_factors_ff: -99.99 and -999 become null."""
+    raw = pl.DataFrame(
+        {
+            "date": [dt.date(2020, 1, 1), dt.date(2020, 2, 1)],
+            "Soda": [-99.99, 1.5],
+            "Beer": [-999.0, 2.0],
+        }
+    )
+    with patch(
+        "tidyfinance.download_open_source._famafrench_downloader",
+        return_value=raw,
+    ):
+        result = download_data_factors_ff("49 Industry Portfolios")
+    assert result["soda"].to_list() == [None, 0.015]
+    assert result["beer"].to_list() == [None, 0.02]
+
+
 def test_download_data_factors_ff_legacy_dataset_arg_warns():
     """Test download_data_factors_ff: legacy dataset arg warns."""
     fake_raw = pl.DataFrame(
