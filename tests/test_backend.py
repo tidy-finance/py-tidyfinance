@@ -28,9 +28,10 @@ from tidyfinance.backend import (  # noqa: E402
 @pytest.fixture(autouse=True)
 def _restore_backend():
     """Ensure the global backend never leaks between tests."""
+    previous = tf.get_backend()
     tf.set_backend("pandas")
     yield
-    tf.set_backend("pandas")
+    tf.set_backend(previous)
 
 
 pythonpytestmark = pytest.mark.filterwarnings(

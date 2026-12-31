@@ -20,9 +20,10 @@ from tidyfinance.download_wrds import _process_trace_data  # noqa: E402
 @pytest.fixture(autouse=True)
 def _restore_backend():
     """Ensure the global backend never leaks between tests."""
+    previous = tf.get_backend()
     tf.set_backend("pandas")
     yield
-    tf.set_backend("pandas")
+    tf.set_backend(previous)
 
 
 def test_download_data_wrds_trace_enhanced_validates_cusips():

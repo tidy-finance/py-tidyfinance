@@ -19,9 +19,10 @@ from tidyfinance.download_wrds import download_data_wrds_fisd  # noqa: E402
 @pytest.fixture(autouse=True)
 def _restore_backend():
     """Ensure the global backend never leaks between tests."""
+    previous = tf.get_backend()
     tf.set_backend("pandas")
     yield
-    tf.set_backend("pandas")
+    tf.set_backend(previous)
 
 
 def test_downloads_filtered_fisd_data_for_usa_issuers():
