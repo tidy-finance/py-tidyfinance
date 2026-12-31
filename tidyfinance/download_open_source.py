@@ -515,7 +515,7 @@ def download_data_factors_ff(
         return raw_data
     except Exception as e:
         warnings.warn(
-            f"Returning an empty dataset due to download failure: {e}",
+            f"Returning an empty dataset due to a download or parsing failure: {e}",
             UserWarning,
             stacklevel=2,
         )
@@ -761,7 +761,7 @@ def download_data_macro_predictors(
             raw_data = _fetch_csv(macro_sheet_url, infer_schema_length=0)
         except Exception as e:
             warnings.warn(
-                f"Returning an empty dataset due to download failure: {e}",
+                f"Returning an empty dataset due to a download or parsing failure: {e}",
                 UserWarning,
                 stacklevel=2,
             )
@@ -2313,7 +2313,7 @@ def download_data_osap(
 
     if raw_data.is_empty():
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=_user_stacklevel(),
         )
@@ -2444,7 +2444,7 @@ def download_data_pastor_stambaugh(
         )
     except Exception:
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
@@ -2452,7 +2452,7 @@ def download_data_pastor_stambaugh(
 
     if raw_data.is_empty():
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
@@ -2568,7 +2568,7 @@ def download_data_stambaugh_yuan(
         raw_data = _fetch_csv(f"{url}{file}")
     except Exception:
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
@@ -2576,7 +2576,7 @@ def download_data_stambaugh_yuan(
 
     if raw_data.is_empty():
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
@@ -3117,7 +3117,7 @@ def download_data_jkp(
         availability = _fetch_jkp_availability()
     except Exception:
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
@@ -3324,7 +3324,7 @@ def download_data_baker_wurgler(
 
     if raw_data.is_empty():
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
@@ -3528,7 +3528,7 @@ def download_data_epu(
 
     if raw_data.is_empty():
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
@@ -3816,7 +3816,7 @@ def download_data_ludvigson(
             page = _read_ludvigson_page(page_url)
         except Exception:
             warnings.warn(
-                "Returning an empty dataset due to download failure.",
+                "Returning an empty dataset due to a download or parsing failure.",
                 UserWarning,
                 stacklevel=2,
             )
@@ -3827,7 +3827,7 @@ def download_data_ludvigson(
         raw_data = _read_ludvigson_files(url)
     except Exception:
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )
@@ -4316,7 +4316,7 @@ def download_data_damodaran(
 
     if not results:
         warnings.warn(
-            "Returning an empty dataset due to download failure.",
+            "Returning an empty dataset due to a download or parsing failure.",
             UserWarning,
             stacklevel=2,
         )

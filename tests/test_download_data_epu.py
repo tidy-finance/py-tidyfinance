@@ -136,7 +136,7 @@ def test_returns_empty_dataframe_after_download_failure():
     patcher, _ = _patch_read(ConnectionError("HTTP 404"))
     with (
         patcher,
-        pytest.warns(UserWarning, match="due to download failure"),
+        pytest.warns(UserWarning, match="due to a download or parsing failure"),
     ):
         result = download_data_epu()
 

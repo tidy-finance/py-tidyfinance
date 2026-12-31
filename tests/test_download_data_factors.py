@@ -247,6 +247,19 @@ def test_download_data_factors_ff_empty_dataframe_on_download_fail():
     assert len(result) == 0
 
 
+def test_download_data_factors_ff_parsing_error_is_not_a_download_failure():
+    """Test download_data_factors_ff: warning covers parsing errors."""
+    with patch(
+        "tidyfinance.download_open_source._famafrench_downloader",
+        side_effect=KeyError("bug in the parser"),
+    ):
+        with pytest.warns(
+            UserWarning, match="download or parsing failure: 'bug in the parser'"
+        ):
+            result = download_data_factors_ff("Fama/French 3 Factors")
+    assert result.is_empty()
+
+
 def test_download_data_factors_ff_monthly_path_with_date_filter():
     """Test download_data_factors_ff: monthly path with date filter."""
     raw = pl.DataFrame(

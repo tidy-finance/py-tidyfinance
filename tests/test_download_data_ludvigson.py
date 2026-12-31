@@ -184,14 +184,14 @@ def test_returns_empty_dataframe_after_download_failure():
             "_read_ludvigson_page",
             side_effect=ConnectionError("HTTP 404"),
         ),
-        pytest.warns(UserWarning, match="due to download failure"),
+        pytest.warns(UserWarning, match="due to a download or parsing failure"),
     ):
         result = download_data_ludvigson()
     assert result.is_empty()
 
     with (
         _patch_files(side_effect=ConnectionError("HTTP 404")),
-        pytest.warns(UserWarning, match="due to download failure"),
+        pytest.warns(UserWarning, match="due to a download or parsing failure"),
     ):
         result = download_data_ludvigson(url="https://example.com/x.zip")
     assert result.is_empty()

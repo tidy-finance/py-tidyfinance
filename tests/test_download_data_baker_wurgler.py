@@ -150,7 +150,7 @@ def test_aborts_on_unsupported_dataset(dataset):
 def test_returns_empty_dataframe_after_download_failure():
     with (
         _patch_read(ConnectionError("HTTP 404")),
-        pytest.warns(UserWarning, match="due to download failure"),
+        pytest.warns(UserWarning, match="due to a download or parsing failure"),
     ):
         result = download_data_baker_wurgler()
 
