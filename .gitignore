@@ -21,3 +21,9 @@ dist/
 tests/alignment/inputs/
 tests/alignment/results/
 tests/alignment/signatures/
+
+.DS_Store
+
+
+
+
