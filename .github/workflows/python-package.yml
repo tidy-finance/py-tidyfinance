@@ -9,6 +9,22 @@ on:
 permissions: read-all
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v3
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Lint
+        run: uvx ruff@0.17.8 check .
+
+      - name: Check the formatting
+        run: uvx ruff@0.17.8 format --check .
+
   build:
     runs-on: ${{ matrix.os }}
 

@@ -962,9 +962,7 @@ def download_data_wrds_crsp(
                                 how="anti",
                             )
                             if not unmatched.is_empty():
-                                unmatched = unmatched.rename(
-                                    {"dlstdt": "date"}
-                                )
+                                unmatched = unmatched.rename({"dlstdt": "date"})
                                 crsp_daily_sub = pl.concat(
                                     [crsp_daily_sub, unmatched],
                                     how="diagonal_relaxed",
@@ -990,9 +988,7 @@ def download_data_wrds_crsp(
                                     maintain_order="left",
                                 )
                                 .with_columns(
-                                    pl.col("_permno_dlstdt").fill_null(
-                                        end_date
-                                    )
+                                    pl.col("_permno_dlstdt").fill_null(end_date)
                                 )
                                 .filter(
                                     pl.col("date") <= pl.col("_permno_dlstdt")
@@ -1543,7 +1539,9 @@ def download_data_wrds_compustat(
         requested_quarterly = [
             c for c in (additional_columns or []) if c not in base_output_cols
         ]
-        processed_data = compustat.select(base_output_cols + requested_quarterly)
+        processed_data = compustat.select(
+            base_output_cols + requested_quarterly
+        )
 
     return processed_data
 
@@ -2262,8 +2260,7 @@ def _process_trace_data(trace_all: pl.DataFrame) -> pl.DataFrame:
 
     # Prepare final data
     trace_pre = trace_pre_T.filter(
-        pl.col("asof_cd").is_null()
-        | ~pl.col("asof_cd").is_in(["R", "X", "D"])
+        pl.col("asof_cd").is_null() | ~pl.col("asof_cd").is_in(["R", "X", "D"])
     ).sort(sort_cols, maintain_order=True)
 
     # Add grouped row numbers

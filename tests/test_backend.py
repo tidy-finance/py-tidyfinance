@@ -556,9 +556,6 @@ def test_list_supported_indexes_returns_polars():
     assert isinstance(out, pl.DataFrame)
 
 
-
-
-
 # %% run all tests
 if __name__ == "__main__":
     # Run all tests

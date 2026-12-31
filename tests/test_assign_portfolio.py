@@ -257,9 +257,7 @@ def test_breakpoint_options_are_forwarded_to_the_breakpoint_function():
     def custom_bp(data, sv, bp_options=None, data_options=None):
         n = bp_options["custom_n"]
         probs = np.linspace(0, 1, n + 1)
-        return np.quantile(
-            data.get_column(sv).drop_nulls().to_numpy(), probs
-        )
+        return np.quantile(data.get_column(sv).drop_nulls().to_numpy(), probs)
 
     data = pl.DataFrame({"id": range(200), "value": np.arange(1, 201)})
     result = assign_portfolio(
@@ -278,9 +276,7 @@ def test_data_options_are_forwarded_to_the_breakpoint_function():
         assert data_options is not None
         assert data_options["date"] == "my_date"
         probs = np.linspace(0, 1, 4)
-        return np.quantile(
-            data.get_column(sv).drop_nulls().to_numpy(), probs
-        )
+        return np.quantile(data.get_column(sv).drop_nulls().to_numpy(), probs)
 
     data = pl.DataFrame(
         {
@@ -302,9 +298,7 @@ def test_null_breakpoint_options_works_without_error():
 
     def bp_fn(data, sv, bp_options=None, data_options=None):
         probs = np.linspace(0, 1, 4)
-        return np.quantile(
-            data.get_column(sv).drop_nulls().to_numpy(), probs
-        )
+        return np.quantile(data.get_column(sv).drop_nulls().to_numpy(), probs)
 
     data = pl.DataFrame({"id": range(100), "value": np.arange(1, 101)})
     assign_portfolio(
@@ -371,9 +365,7 @@ def test_function_works_with_large_datasets():
     )
     assert len(result) == n
     assert result.drop_nulls().is_between(1, 10).all()
-    assert sorted(result.drop_nulls().unique().to_list()) == list(
-        range(1, 11)
-    )
+    assert sorted(result.drop_nulls().unique().to_list()) == list(range(1, 11))
 
 
 def test_extreme_values_are_assigned_to_boundary_portfolios():
@@ -443,9 +435,7 @@ def test_percentile_based_breakpoints_produce_correct_number_of_groups():
 def test_two_portfolios_split_data_roughly_in_half():
     """Test two portfolios split data roughly in half."""
     rng = np.random.default_rng(10)
-    data = pl.DataFrame(
-        {"id": range(1000), "value": rng.standard_normal(1000)}
-    )
+    data = pl.DataFrame({"id": range(1000), "value": rng.standard_normal(1000)})
     result = assign_portfolio(
         data,
         "value",

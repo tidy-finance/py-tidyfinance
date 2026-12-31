@@ -111,9 +111,7 @@ def test_download_data_wrds_trace_enhanced_cleans_trace_data():
         row(30, None, 301, 99, "B", "C", d0, d0, "T"),
         row(31, None, 301, 99, "B", "C", d0, d0, "T", asof="R"),
     ]
-    trace = pl.DataFrame(
-        rows, schema_overrides={"orig_msg_seq_nb": pl.Int64}
-    )
+    trace = pl.DataFrame(rows, schema_overrides={"orig_msg_seq_nb": pl.Int64})
 
     with (
         patch(

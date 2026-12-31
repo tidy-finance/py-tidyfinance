@@ -203,10 +203,13 @@ def test_find_zip_url_resolves_relative_and_absolute_links():
     assert _find_ludvigson_zip_url(_PAGE, page_url) == (
         "https://example.com/s/MacroFinanceUncertainty_202608Update-3.zip"
     )
-    assert _find_ludvigson_zip_url(
-        '<a href="https://cdn.example.com/MacroFinanceUncertainty_1.zip">',
-        page_url,
-    ) == "https://cdn.example.com/MacroFinanceUncertainty_1.zip"
+    assert (
+        _find_ludvigson_zip_url(
+            '<a href="https://cdn.example.com/MacroFinanceUncertainty_1.zip">',
+            page_url,
+        )
+        == "https://cdn.example.com/MacroFinanceUncertainty_1.zip"
+    )
 
 
 def test_reads_the_excel_files_in_the_zip_file(xlsx):

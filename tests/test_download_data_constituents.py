@@ -588,8 +588,7 @@ def test_swaps_and_warrants_in_us_files_are_dropped(tmp_path):
             "Exchange",
             "ABC,ALPHA INC,EQUITY,Sector,Equity,1,United States,NYSE",
             "ABC,ALPHA INC,SWAP,Sector,Equity,0,United States,NYSE",
-            "XYZ,OMEGA WARRANT,WARRANT,Sector,Equity,0,United States,"
-            "NASDAQ",
+            "XYZ,OMEGA WARRANT,WARRANT,Sector,Equity,0,United States,NASDAQ",
         ]
     )
     file = tmp_path / "holdings.csv"

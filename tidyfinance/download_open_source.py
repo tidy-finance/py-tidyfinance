@@ -95,9 +95,7 @@ def _fetch_google_drive_csv(url: str, timeout: int = 120) -> pl.DataFrame:
                 "The Google Drive download quota of the file is exceeded. "
                 "Try again later, usually within 24 hours."
             )
-        raise ValueError(
-            "Google Drive returned an HTML page instead of a CSV."
-        )
+        raise ValueError("Google Drive returned an HTML page instead of a CSV.")
 
     # Missing values are written as "NA", and many columns hold nothing
     # else in the first rows, so the types are inferred from all rows.
@@ -615,9 +613,7 @@ def download_data_factors_q(
             " must include the year, e.g. 'q5_factors_daily_2024'."
         )
     try:
-        raw_data = _fetch_csv(
-            f"{url}{dataset}.csv", truncate_ragged_lines=True
-        )
+        raw_data = _fetch_csv(f"{url}{dataset}.csv", truncate_ragged_lines=True)
         raw_data = raw_data.rename(
             {c: c.lower().replace("r_", "") for c in raw_data.columns}
         ).rename({"f": "risk_free", "mkt": "mkt_excess"}, strict=False)
@@ -632,9 +628,9 @@ def download_data_factors_q(
         ).drop(["year", "month"])
     if "weekly" in dataset:
         raw_data = raw_data.with_columns(
-            pl.date(
-                pl.col("year"), pl.col("month"), pl.col("day")
-            ).alias("date")
+            pl.date(pl.col("year"), pl.col("month"), pl.col("day")).alias(
+                "date"
+            )
         ).drop(["year", "month", "day"])
     if "annual" in dataset:
         raw_data = raw_data.with_columns(
@@ -1398,9 +1394,9 @@ def download_data_fred(
                         {c: c.strip().lower() for c in parsed.columns}
                     )
                     date_col = [c for c in parsed.columns if "date" in c][0]
-                    value_col = [
-                        c for c in parsed.columns if "date" not in c
-                    ][0]
+                    value_col = [c for c in parsed.columns if "date" not in c][
+                        0
+                    ]
                     raw_data = parsed.select(
                         pl.col(date_col)
                         .str.to_date(strict=False)
@@ -1773,9 +1769,7 @@ def _download_fred_md_all(database: str, transform: bool) -> pl.DataFrame:
     parts = []
     for label, frame in frames.items():
         parts.append(
-            frame.insert_column(
-                1, pl.Series("vintage", [label] * frame.height)
-            )
+            frame.insert_column(1, pl.Series("vintage", [label] * frame.height))
         )
     out = pl.concat(parts, how="diagonal")
     return out.sort(["vintage", "date"])
@@ -1837,9 +1831,7 @@ def download_data_stock_prices(
     # Buffer the UTC request window to include boundary trading days in
     # every exchange time zone, then filter on local dates below.
     request_buffer = dt.timedelta(days=2)
-    start_timestamp = calendar.timegm(
-        (start_date - request_buffer).timetuple()
-    )
+    start_timestamp = calendar.timegm((start_date - request_buffer).timetuple())
     end_timestamp = calendar.timegm((end_date + request_buffer).timetuple())
 
     all_data = []
@@ -1976,9 +1968,7 @@ def _osap_release_urls(release, dataset: str = "long_short_returns") -> list:
             f"for '{dataset}'. You supplied {release!r}."
         )
 
-    ls_folder = (
-        "Full_Sets_Main" if release == "2021.03" else "Full%20Sets%20OP"
-    )
+    ls_folder = "Full_Sets_Main" if release == "2021.03" else "Full%20Sets%20OP"
     path = {
         "long_short_returns": (
             f"Portfolios/{ls_folder}/PredictorLSretWide.parquet"
@@ -2286,9 +2276,7 @@ def download_data_osap(
     if dataset != "signal_doc":
         start_date, end_date = _validate_dates(start_date, end_date)
     if dataset in ("predictors", "signed_predictors"):
-        _inform(
-            f"Downloading '{dataset}' (about 2 GB). This can take a while."
-        )
+        _inform(f"Downloading '{dataset}' (about 2 GB). This can take a while.")
 
     try:
         raw_data, unknown = download()
@@ -2467,10 +2455,7 @@ def download_data_pastor_stambaugh(
     )
     processed_data = processed_data.with_columns(
         [
-            pl.when(pl.col(c) == -99)
-            .then(None)
-            .otherwise(pl.col(c))
-            .alias(c)
+            pl.when(pl.col(c) == -99).then(None).otherwise(pl.col(c)).alias(c)
             for c in liquidity_columns
         ]
     )
@@ -2585,10 +2570,7 @@ def download_data_stambaugh_yuan(
     # The monthly file keys rows by YYYYMM, the daily file by YYYYMMDD.
     if dataset == "daily":
         processed_data = raw_data.with_columns(
-            pl.col("DATE")
-            .cast(pl.String)
-            .str.to_date("%Y%m%d")
-            .alias("date")
+            pl.col("DATE").cast(pl.String).str.to_date("%Y%m%d").alias("date")
         )
     else:
         processed_data = raw_data.with_columns(
@@ -2879,9 +2861,7 @@ def _download_jkp_csv(url: str, max_tries: int = 5) -> pl.DataFrame:
         try:
             response = requests.get(url, timeout=180, impersonate="chrome120")
             response.raise_for_status()
-            return pl.read_csv(
-                io.BytesIO(response.content), null_values=["na"]
-            )
+            return pl.read_csv(io.BytesIO(response.content), null_values=["na"])
         except Exception as e:
             last_error = e
     raise last_error
@@ -4281,9 +4261,7 @@ def download_data_damodaran(
 
         unresolved = []
         for y in years:
-            wacc = _download_damodaran_file(
-                f"archives/{stem}{y % 100:02d}.xls"
-            )
+            wacc = _download_damodaran_file(f"archives/{stem}{y % 100:02d}.xls")
             if wacc is None:
                 unresolved.append(y)
             else:

@@ -329,9 +329,7 @@ def test_aborts_for_a_filter_on_a_column_the_grid_lacks():
 
 def test_filters_on_any_column_of_the_grid():
     """Test a grid column unknown to the package can be filtered on."""
-    grid = _make_grid([1, 2]).with_columns(
-        pl.Series("new_column", ["a", "b"])
-    )
+    grid = _make_grid([1, 2]).with_columns(pl.Series("new_column", ["a", "b"]))
     with patch(
         "tidyfinance.download_tidy_finance._fetch_parquet_url",
         return_value=grid,

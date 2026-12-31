@@ -79,7 +79,10 @@ def compare(name):
     return "OK", f"{py.height} rows"
 
 
-names = sorted({p.stem for p in PY.glob("*.parquet")} | {p.stem for p in R.glob("*.parquet")})
+names = sorted(
+    {p.stem for p in PY.glob("*.parquet")}
+    | {p.stem for p in R.glob("*.parquet")}
+)
 results = [(name, *compare(name)) for name in names]
 
 width = max(len(n) for n, _, _ in results)

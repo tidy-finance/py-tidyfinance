@@ -59,7 +59,9 @@ for name in sorted(tidyfinance.__all__):
 
 with open(OUT_DIR / "python.csv", "w", newline="", encoding="utf-8") as f:
     writer = csv.writer(f)
-    writer.writerow(["function", "position", "argument", "has_default", "default"])
+    writer.writerow(
+        ["function", "position", "argument", "has_default", "default"]
+    )
     writer.writerows(rows)
 
 print(

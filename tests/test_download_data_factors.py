@@ -254,7 +254,8 @@ def test_download_data_factors_ff_parsing_error_is_not_a_download_failure():
         side_effect=KeyError("bug in the parser"),
     ):
         with pytest.warns(
-            UserWarning, match="download or parsing failure: 'bug in the parser'"
+            UserWarning,
+            match="download or parsing failure: 'bug in the parser'",
         ):
             result = download_data_factors_ff("Fama/French 3 Factors")
     assert result.is_empty()

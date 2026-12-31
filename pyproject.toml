@@ -79,3 +79,6 @@ fail_under = 90
 
 [tool.ruff]
 line-length = 80
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
