@@ -93,9 +93,7 @@ def test_reports_an_exceeded_google_drive_quota():
 
 def test_rejects_other_html_pages_instead_of_parsing_them():
     """Test rejects other HTML pages instead of parsing them."""
-    response = _html_response(
-        "text/html", "<html><body>Sign in</body></html>"
-    )
+    response = _html_response("text/html", "<html><body>Sign in</body></html>")
     with patch(
         "tidyfinance.download_open_source.requests.get",
         return_value=response,
@@ -301,9 +299,7 @@ def test_downloads_the_signal_documentation():
             dataset="signal_doc",
         )
 
-    assert urls[0].endswith(
-        "/resolve/Data-Release-2026.10/SignalDoc.parquet"
-    )
+    assert urls[0].endswith("/resolve/Data-Release-2026.10/SignalDoc.parquet")
     assert result.columns == ["acronym", "predictability_in_op", "t_stat"]
     # Acronyms are kept as OSAP names, which 'signals' takes.
     assert result["acronym"].to_list() == ["AM", "BM"]
@@ -432,11 +428,10 @@ def test_download_data_passes_the_osap_arguments_through():
         assert captured["dataset"] == "signal_doc"
         assert captured["release"] == "2025.10"
 
-        download_data(
-            "Open Source Asset Pricing", signals="BM", sheet_id="abc"
-        )
+        download_data("Open Source Asset Pricing", signals="BM", sheet_id="abc")
         assert captured["signals"] == "BM"
         assert captured["sheet_id"] == "abc"
+
 
 def test_parses_missing_values_and_late_starting_columns():
     """Test "NA" is missing and columns that start late stay numeric.
@@ -462,7 +457,6 @@ def test_parses_missing_values_and_late_starting_columns():
     assert result.schema["late"] == pl.Float64
     assert result["late"].null_count() == 120
     assert result["late"].drop_nulls().to_list() == [0.015] * 30
-
 
 
 def test_converts_names_to_snake_case():

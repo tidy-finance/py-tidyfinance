@@ -85,9 +85,7 @@ portfolios = tf.implement_portfolio_sort(
 )
 
 # Low minus high asset growth
-factor = tf.compute_long_short_returns(
-    portfolios, direction="bottom_minus_top"
-)
+factor = tf.compute_long_short_returns(portfolios, direction="bottom_minus_top")
 ```
 
 `factor` holds the value-weighted, equal-weighted, and capped value-weighted long-short returns for each month.

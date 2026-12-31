@@ -19,9 +19,10 @@ from tidyfinance.download_wrds import download_data_wrds_fisd  # noqa: E402
 @pytest.fixture(autouse=True)
 def _restore_backend():
     """Ensure the global backend never leaks between tests."""
+    previous = tf.get_backend()
     tf.set_backend("pandas")
     yield
-    tf.set_backend("pandas")
+    tf.set_backend(previous)
 
 
 def test_downloads_filtered_fisd_data_for_usa_issuers():
@@ -35,7 +36,10 @@ def test_downloads_filtered_fisd_data_for_usa_issuers():
             "dated_date": [dt.date(2020, 1, 2), dt.date(2020, 2, 2)],
             "interest_frequency": ["2", "2"],
             "coupon": [5, 6],
-            "last_interest_date": [dt.date(2029, 12, 31), dt.date(2030, 12, 31)],
+            "last_interest_date": [
+                dt.date(2029, 12, 31),
+                dt.date(2030, 12, 31),
+            ],
             "issue_id": [1, 2],
             "issuer_id": [1, 2],
         }
@@ -66,9 +70,7 @@ def test_downloads_filtered_fisd_data_for_usa_issuers():
             "tidyfinance.download_wrds.disconnect_connection",
             side_effect=fake_disconnect,
         ),
-        patch(
-            "tidyfinance.download_wrds._read_sql", side_effect=fake_read_sql
-        ),
+        patch("tidyfinance.download_wrds._read_sql", side_effect=fake_read_sql),
     ):
         result = download_data_wrds_fisd()
 
@@ -131,9 +133,7 @@ def test_download_data_fisd_polars_returns_date_columns():
             "tidyfinance.download_wrds.get_wrds_connection", return_value="con"
         ),
         patch("tidyfinance.download_wrds.disconnect_connection"),
-        patch(
-            "tidyfinance.download_wrds._read_sql", side_effect=fake_read_sql
-        ),
+        patch("tidyfinance.download_wrds._read_sql", side_effect=fake_read_sql),
     ):
         out = tf.download_data(domain="WRDS", dataset="fisd")
 
@@ -183,9 +183,7 @@ def test_returns_requested_additional_columns():
             "tidyfinance.download_wrds.get_wrds_connection", return_value="con"
         ),
         patch("tidyfinance.download_wrds.disconnect_connection"),
-        patch(
-            "tidyfinance.download_wrds._read_sql", side_effect=fake_read_sql
-        ),
+        patch("tidyfinance.download_wrds._read_sql", side_effect=fake_read_sql),
     ):
         result = download_data_wrds_fisd(
             additional_columns=["asset_backed", "defeased"]

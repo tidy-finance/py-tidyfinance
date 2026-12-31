@@ -5,6 +5,8 @@ tidyfinance/__pycache__/
 config.yaml
 .ruff_cache
 .venv
+.coverage
+
 # Great Docs build directory (ephemeral, do not commit)
 great-docs/
 

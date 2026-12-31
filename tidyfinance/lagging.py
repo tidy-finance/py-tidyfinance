@@ -502,8 +502,7 @@ def join_lagged_values(
         )
     elif min_lag is None or max_lag is None:
         raise ValueError(
-            "'min_lag' and 'max_lag' are required unless "
-            "'ff_adjustment=True'."
+            "'min_lag' and 'max_lag' are required unless 'ff_adjustment=True'."
         )
 
     if isinstance(id_keys, str):

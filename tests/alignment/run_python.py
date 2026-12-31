@@ -5,7 +5,6 @@ py-tidyfinance (not the installed package).
 """
 
 import datetime as dt
-import os
 import sys
 from pathlib import Path
 
@@ -81,7 +80,11 @@ def make_inputs(seed=2026, n_stocks=200):
         fye_month = int(rng.choice([6, 9, 12]))
         for year in range(1999, 2010):
             annual_rows.append(
-                (permno, dt.date(year, fye_month, 1), float(rng.lognormal(3, 1)))
+                (
+                    permno,
+                    dt.date(year, fye_month, 1),
+                    float(rng.lognormal(3, 1)),
+                )
             )
     annual = pl.DataFrame(
         annual_rows,

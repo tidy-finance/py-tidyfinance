@@ -80,9 +80,7 @@ def test_passes_custom_link_filters_to_the_ccm_query():
         patch(
             "tidyfinance.download_wrds.get_wrds_connection", return_value="conn"
         ),
-        patch(
-            "tidyfinance.download_wrds._read_sql", side_effect=fake_read_sql
-        ),
+        patch("tidyfinance.download_wrds._read_sql", side_effect=fake_read_sql),
         patch("tidyfinance.download_wrds.disconnect_connection"),
     ):
         result = download_data_wrds_ccm_links(linktype=["LU"], linkprim=["C"])

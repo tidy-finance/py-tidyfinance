@@ -405,9 +405,7 @@ def compute_breakpoints(
             "You must provide either 'n_portfolios' or 'percentiles'."
         )
 
-    sorting_all = (
-        data.get_column(sorting_variable).cast(pl.Float64).to_numpy()
-    )
+    sorting_all = data.get_column(sorting_variable).cast(pl.Float64).to_numpy()
     sorting_values = sorting_all
 
     keep_mask = None
@@ -451,9 +449,7 @@ def compute_breakpoints(
                 f"Column '{mktcap_col}' is required when using "
                 "'breakpoints_min_size_threshold'."
             )
-        all_mktcap = (
-            data.get_column(mktcap_col).cast(pl.Float64).to_numpy()
-        )
+        all_mktcap = data.get_column(mktcap_col).cast(pl.Float64).to_numpy()
         above_size = (~np.isnan(all_mktcap)) & (all_mktcap > min_mktcap)
         combined_mask = (
             keep_mask & above_size if keep_mask is not None else above_size
@@ -732,9 +728,7 @@ def _main_min_mktcap(
 
     Returns None if no minimum applies.
     """
-    threshold = (breakpoint_options or {}).get(
-        "breakpoints_min_size_threshold"
-    )
+    threshold = (breakpoint_options or {}).get("breakpoints_min_size_threshold")
     if (
         threshold is None
         or inspect.unwrap(breakpoint_function) is not compute_breakpoints
@@ -844,9 +838,7 @@ def filter_options(
         "formation",
         "every_period",
     ):
-        raise ValueError(
-            "timing must be either 'formation' or 'every_period'."
-        )
+        raise ValueError("timing must be either 'formation' or 'every_period'.")
 
     _validate_optional_number(
         min_stock_price,
@@ -1267,7 +1259,9 @@ def _compute_staggered_returns(
         columns.
     """
     assignments = _check_new_col(
-        assignments, ["_cohort", "_index", "_offset"], "compute_portfolio_returns"
+        assignments,
+        ["_cohort", "_index", "_offset"],
+        "compute_portfolio_returns",
     )
     grid = (
         pl.DataFrame({date_col: dates})
@@ -1440,9 +1434,7 @@ def _cap_market_cap(
             w = part.get_column(w_col).to_numpy()
             is_reference = part.get_column("_reference").to_numpy()
             has_reference = bool((is_reference & ~np.isnan(w)).any())
-            cap = _quantile(
-                w[is_reference] if has_reference else w, cap_weight
-            )
+            cap = _quantile(w[is_reference] if has_reference else w, cap_weight)
             rows.append((date, has_reference, None if np.isnan(cap) else cap))
         return pl.DataFrame(
             rows,
@@ -1479,9 +1471,7 @@ def _cap_market_cap(
     return (
         data.join(caps, on=date_col, how="left", maintain_order="left")
         .with_columns(
-            pl.min_horizontal(pl.col(w_col), pl.col("_cap")).alias(
-                w_capped_col
-            )
+            pl.min_horizontal(pl.col(w_col), pl.col("_cap")).alias(w_capped_col)
         )
         .drop("_cap")
     )
@@ -1719,7 +1709,6 @@ def compute_portfolio_returns(
             "earnings": "ib",
         }
 
-
     if isinstance(sorting_variables, str):
         sorting_variables = [sorting_variables]
     if not sorting_variables:
@@ -1759,9 +1748,7 @@ def compute_portfolio_returns(
         or (
             isinstance(cap_weight_exchanges, (list, tuple))
             and len(cap_weight_exchanges) > 0
-            and all(
-                isinstance(e, str) and e for e in cap_weight_exchanges
-            )
+            and all(isinstance(e, str) and e for e in cap_weight_exchanges)
         )
     ):
         raise ValueError(
@@ -1818,9 +1805,7 @@ def compute_portfolio_returns(
         if data.schema[c] in (pl.Float32, pl.Float64)
     ]
     if float_cols:
-        data = data.with_columns(
-            [pl.col(c).fill_nan(None) for c in float_cols]
-        )
+        data = data.with_columns([pl.col(c).fill_nan(None) for c in float_cols])
 
     portfolio_cols = (
         ["portfolio"]
@@ -2023,9 +2008,7 @@ def compute_portfolio_returns(
         )
 
         # The panel starts once all holding_period cohorts are held
-        first_formation = dates.to_list().index(
-            data.get_column(date_col).min()
-        )
+        first_formation = dates.to_list().index(data.get_column(date_col).min())
         first_full = first_formation + skip + holding_period - 1
         all_dates = dates.slice(first_full)
 
@@ -2706,8 +2689,7 @@ def _screen_at_formation(
     data = (
         data.with_columns(
             (
-                year
-                - pl.when(month < rebalancing_month).then(1).otherwise(0)
+                year - pl.when(month < rebalancing_month).then(1).otherwise(0)
             ).alias("_cohort")
         )
         .join(
@@ -2719,9 +2701,7 @@ def _screen_at_formation(
         .with_columns(pl.col("_keep").fill_null(False))
     )
 
-    n_holding_dropped = data.filter(
-        ~pl.col("_keep") & ~is_formation
-    ).height
+    n_holding_dropped = data.filter(~pl.col("_keep") & ~is_formation).height
     if not quiet and n_holding_dropped > 0:
         warnings.warn(
             f"Screens applied in formation month {rebalancing_month}: "
@@ -2754,9 +2734,7 @@ def _apply_screens(
         )
     )
     if nan_cols:
-        data = data.with_columns(
-            [pl.col(c).fill_nan(None) for c in nan_cols]
-        )
+        data = data.with_columns([pl.col(c).fill_nan(None) for c in nan_cols])
 
     # exclude_financials / exclude_utilities (share the SIC column)
     if filter_options.get("exclude_financials") or filter_options.get(

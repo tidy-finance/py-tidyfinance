@@ -143,12 +143,14 @@ def test_ff_adjustment_with_by_updates_in_july_for_every_fiscal_year_end():
     jul21_jun22 = result.filter(
         pl.col("date").is_between(dt.date(2021, 7, 1), dt.date(2022, 6, 1))
     )
-    assert jul21_jun22.filter(pl.col("permno") == 1)[
-        "be_lag"
-    ].to_list() == [20201] * 12
-    assert jul21_jun22.filter(pl.col("permno") == 2)[
-        "be_lag"
-    ].to_list() == [20202] * 12
+    assert (
+        jul21_jun22.filter(pl.col("permno") == 1)["be_lag"].to_list()
+        == [20201] * 12
+    )
+    assert (
+        jul21_jun22.filter(pl.col("permno") == 2)["be_lag"].to_list()
+        == [20202] * 12
+    )
     assert result.filter(pl.col("date") == dt.date(2022, 7, 1))[
         "be_lag"
     ].to_list() == [20211, 20212]
@@ -182,8 +184,6 @@ def test_lag_is_required_without_ff_adjustment():
     data = pl.DataFrame({"date": [dt.date(2023, 1, 1)], "size": [1.0]})
     with pytest.raises(ValueError, match="required"):
         add_lagged_columns(data, cols="size")
-
-
 
 
 def test_error_when_date_column_is_absent_from_data():
@@ -245,9 +245,7 @@ def test_warns_when_upper_helper_column_already_exists():
         }
     )
     with pytest.warns(UserWarning, match="overwrites.*'_upper'"):
-        result = add_lagged_columns(
-            data, cols="size", lag="1mo", max_lag="2mo"
-        )
+        result = add_lagged_columns(data, cols="size", lag="1mo", max_lag="2mo")
     assert result["size_lag"].to_list() == [None, 1.0, 2.0]
     assert "_upper" not in result.columns
 

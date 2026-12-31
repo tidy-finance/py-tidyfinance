@@ -57,9 +57,7 @@ KNOWN = {
     ("download_data_pastor_stambaugh", "url"): (
         "same URL; R builds it with paste0()"
     ),
-    ("download_data_epu", "url"): (
-        "same URL; R builds it with paste0()"
-    ),
+    ("download_data_epu", "url"): ("same URL; R builds it with paste0()"),
     ("download_data_ludvigson", "page_url"): (
         "same URL; R builds it with paste0()"
     ),
@@ -153,7 +151,13 @@ for name in sorted(set(r_sigs) & set(py_sigs)):
     for arg in [a for a, _ in r_sigs[name] if a not in py_args]:
         add(name, arg, "argument only in R", r_args[arg] or "(required)", "")
     for arg in [a for a, _ in py_sigs[name] if a not in r_args]:
-        add(name, arg, "argument only in Python", "", py_args[arg] or "(required)")
+        add(
+            name,
+            arg,
+            "argument only in Python",
+            "",
+            py_args[arg] or "(required)",
+        )
 
     r_order = [a for a, _ in r_sigs[name] if a in py_args and a != "..."]
     py_order = [a for a, _ in py_sigs[name] if a in r_args and a != "..."]
@@ -163,9 +167,21 @@ for name in sorted(set(r_sigs) & set(py_sigs)):
     for arg in r_order:
         r_default, py_default = r_args[arg], py_args[arg]
         if r_default is None and py_default is not None:
-            add(name, arg, "required in R, optional in Python", "(required)", py_default)
+            add(
+                name,
+                arg,
+                "required in R, optional in Python",
+                "(required)",
+                py_default,
+            )
         elif r_default is not None and py_default is None:
-            add(name, arg, "optional in R, required in Python", r_default, "(required)")
+            add(
+                name,
+                arg,
+                "optional in R, required in Python",
+                r_default,
+                "(required)",
+            )
         elif not same_default(r_default, py_default):
             add(name, arg, "default", r_default, py_default)
 

@@ -317,8 +317,7 @@ def _to_offset(x) -> str:
     """
     if isinstance(x, bool):
         raise TypeError(
-            "lag/max_lag must be int, str, timedelta, or DateOffset; "
-            "got bool."
+            "lag/max_lag must be int, str, timedelta, or DateOffset; got bool."
         )
     if isinstance(x, int):
         if x < 0:

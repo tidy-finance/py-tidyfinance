@@ -67,10 +67,7 @@ def lagged_sort_average(data, holding_period, skip=0, **kwargs):
     sorts = [
         compute_portfolio_returns(
             data.with_columns(
-                [
-                    pl.col(c).shift(k).over("permno")
-                    for c in ("signal", "size")
-                ]
+                [pl.col(c).shift(k).over("permno") for c in ("signal", "size")]
             ),
             quiet=True,
             **kwargs,
@@ -287,9 +284,7 @@ def test_holding_period_and_skip_are_validated():
             data, "signal", "univariate", holding_period=1.5, **args
         )
     with pytest.raises(ValueError, match="skip"):
-        compute_portfolio_returns(
-            data, "signal", "univariate", skip=-1, **args
-        )
+        compute_portfolio_returns(data, "signal", "univariate", skip=-1, **args)
     with pytest.raises(ValueError, match="rebalancing_month"):
         compute_portfolio_returns(
             data,

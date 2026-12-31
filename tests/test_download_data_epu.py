@@ -119,9 +119,7 @@ def test_warns_when_the_requested_range_is_outside_the_available_data():
 
 
 def test_aborts_when_the_source_layout_changes():
-    patcher, _ = _patch_read(
-        _epu_news().drop("News_Based_Policy_Uncert_Index")
-    )
+    patcher, _ = _patch_read(_epu_news().drop("News_Based_Policy_Uncert_Index"))
     with patcher, pytest.raises(ValueError, match="Missing columns"):
         download_data_epu()
 
@@ -136,7 +134,7 @@ def test_returns_empty_dataframe_after_download_failure():
     patcher, _ = _patch_read(ConnectionError("HTTP 404"))
     with (
         patcher,
-        pytest.warns(UserWarning, match="due to download failure"),
+        pytest.warns(UserWarning, match="due to a download or parsing failure"),
     ):
         result = download_data_epu()
 

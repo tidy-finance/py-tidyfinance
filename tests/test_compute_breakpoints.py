@@ -85,9 +85,7 @@ def test_returns_n_portfolios_plus_1_breakpoints():
 def test_breakpoints_are_in_ascending_order():
     """Test breakpoints are in ascending order."""
     rng = np.random.default_rng()
-    data = pl.DataFrame(
-        {"id": range(1000), "value": rng.standard_normal(1000)}
-    )
+    data = pl.DataFrame({"id": range(1000), "value": rng.standard_normal(1000)})
     bp = compute_breakpoints(data, "value", breakpoint_options(n_portfolios=5))
     assert (np.diff(bp) >= 0).all()
 
@@ -164,9 +162,7 @@ def test_n_portfolios_5_and_percentiles_give_same_breakpoints():
 def test_n_portfolios_10_and_decile_percentiles_give_same_breakpoints():
     """Test n_portfolios = 10 and decile percentiles give same breakpoints."""
     rng = np.random.default_rng(7)
-    data = pl.DataFrame(
-        {"id": range(5000), "value": rng.standard_normal(5000)}
-    )
+    data = pl.DataFrame({"id": range(5000), "value": rng.standard_normal(5000)})
     bp_n = compute_breakpoints(
         data, "value", breakpoint_options(n_portfolios=10)
     )
@@ -638,9 +634,7 @@ def test_breakpoints_produce_valid_portfolio_assignments():
     from tidyfinance.portfolios import assign_portfolio
 
     rng = np.random.default_rng(42)
-    data = pl.DataFrame(
-        {"id": range(1000), "value": rng.standard_normal(1000)}
-    )
+    data = pl.DataFrame({"id": range(1000), "value": rng.standard_normal(1000)})
     portfolios = assign_portfolio(
         data, "value", breakpoint_options={"n_portfolios": 5}
     )

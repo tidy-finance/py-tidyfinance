@@ -17,7 +17,9 @@ from tidyfinance.download_wrds import download_data_wrds_crsp  # noqa: E402
 
 def test_crsp_dataset_validation_rejects_unsupported_values():
     """Test CRSP dataset validation rejects unsupported values."""
-    from tidyfinance.supported_datasets import _check_supported_dataset_wrds_crsp  # noqa: E402
+    from tidyfinance.supported_datasets import (
+        _check_supported_dataset_wrds_crsp,
+    )  # noqa: E402
 
     with pytest.raises(ValueError, match="Unsupported CRSP dataset"):
         _check_supported_dataset_wrds_crsp("bad")
@@ -273,7 +275,10 @@ def test_crsp_v2_looks_up_the_delisting_month_and_day_on_the_last_trading_day():
         patch(
             "tidyfinance.download_wrds._read_sql",
             side_effect=capture(
-                [pl.DataFrame({"permno": [1, 2, 3]}), _mock_daily_query_result()]
+                [
+                    pl.DataFrame({"permno": [1, 2, 3]}),
+                    _mock_daily_query_result(),
+                ]
             ),
         ),
         patch(
@@ -529,9 +534,7 @@ def test_monthly_crsp_v1_ccm_links_with_float_permno():
     as_float = pl.col("permno").cast(pl.Float64)
     msf_data = _mock_monthly_v1_msf().with_columns(as_float)
     msedelist = _mock_monthly_v1_msedelist().with_columns(as_float)
-    first_crsp_date = _mock_monthly_v1_first_crsp_date().with_columns(
-        as_float
-    )
+    first_crsp_date = _mock_monthly_v1_first_crsp_date().with_columns(as_float)
     ccm_links = pl.DataFrame(
         {
             "permno": pl.Series([1], dtype=pl.Int64),
