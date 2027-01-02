@@ -197,3 +197,4 @@
 - **Changed (Global Factor Data):** `download_data_jkp()` and `list_supported_jkp_factors()` read from `data.jkpfactors.com`, the library's own download address, instead of directly from its Amazon S3 bucket. The files and their paths are the same.
 - **Fixed (Fama-French missing values):** `download_data("Fama-French", ...)` now returns missing values where Ken French's files contain the codes `-99.99` or `-999`. These were returned as returns of `-0.9999`, because the values were divided by 100 before the codes were replaced.
 - **Changed (download warnings):** Download functions that return an empty dataset now warn about "a download or parsing failure" instead of "download failure".
+- **Documentation:** List the data providers, their coverage and subscription requirements in the README.
