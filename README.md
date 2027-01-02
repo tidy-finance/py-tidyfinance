@@ -124,6 +124,32 @@ The setting applies to the whole public API, so any data-bearing function honors
 
 > **Note:** Before version 0.9.0, the default backend was `pandas`. If your code expects pandas data frames, call `tf.set_backend("pandas")` once after importing the package.
 
+## Data providers
+
+Use `tf.list_supported_datasets()` for the current dataset names. The
+catalogue below counts entries, including variants such as different
+frequencies. The five simulated datasets are available without credentials.
+
+| Domain | Entries | What you can download | Subscription required |
+| --- | ---: | --- | --- |
+| `Fama-French` | 297 | Factors, portfolio returns and breakpoints | No |
+| `WRDS` | 7 | CRSP, Compustat, links, FISD and TRACE | Yes, for the relevant databases |
+| `Global Q` | 6 | q-factor returns at multiple frequencies | No |
+| `Tidy Finance` | 6 | Factor library, risk-free rates and intraday S&P 500 data | No |
+| `FRED` | 3 | Economic series, FRED-MD and FRED-QD | No |
+| `Goyal-Welch` | 3 | Equity premium predictors | No |
+| `Economic Policy Uncertainty` | 2 | Policy uncertainty indexes | No |
+| `Open Source Asset Pricing` | 1 | Long-short returns and firm-level signals | No |
+| `Global Factor Data` | 1 | Factors, portfolios and industry returns by region | No, for non-commercial use |
+| `Pastor-Stambaugh` | 1 | Liquidity factors | No |
+| `Stambaugh-Yuan` | 1 | Mispricing factors | No |
+| `Baker-Wurgler` | 1 | Investor sentiment | No |
+| `Ludvigson` | 1 | Macro, financial and real uncertainty | No |
+| `Damodaran` | 1 | Industry cost of capital | No |
+| `Stock Prices` | 1 | Yahoo Finance prices | No |
+| `Index Constituents` | 1 | Stock index membership | No |
+| `Pseudo Data` | 5 | Simulated CRSP and Compustat panels and links | No |
+
 ## Download Open Source Data
 
 The main functionality of the `tidyfinance` package centers around data download. You can download most of the data that we used in [Tidy Finance with Python](https://www.tidy-finance.org/index.html) using the `download_data()` function or its children.
